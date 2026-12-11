@@ -160,6 +160,7 @@ async function main(): Promise<void> {
       inputSchema: {
         lang: z.enum(['en', 'pt']).optional(),
         tokenBudget: z.union([z.literal(200000), z.literal(1000000)]).optional(),
+        sweepEnabled: z.boolean().optional(),
       },
       _meta: {
         ui: {
@@ -167,8 +168,8 @@ async function main(): Promise<void> {
         },
       },
     },
-    async ({ lang, tokenBudget }) => {
-      const prefs = store.savePrefs({ lang, tokenBudget });
+    async ({ lang, tokenBudget, sweepEnabled }) => {
+      const prefs = store.savePrefs({ lang, tokenBudget, sweepEnabled });
       return {
         content: [{ type: 'text', text: 'saved' }],
         structuredContent: { prefs } as unknown as Record<string, unknown>,

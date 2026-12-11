@@ -159,6 +159,15 @@ body {
   color: var(--text-primary);
 }
 
+.ctrl-btn.is-active {
+  color: var(--accent-ok);
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+.hub-interactive {
+  cursor: pointer;
+}
+
 .session-bar {
   display: flex;
   align-items: center;

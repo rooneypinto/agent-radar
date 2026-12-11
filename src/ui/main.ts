@@ -13,6 +13,7 @@ import {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STATION_RADIUS = 152;
+const DIAL_OUTER_RADIUS = 166;
 const NODE_RADIUS = 21;
 const HUB_RADIUS = 40;
 const RING_RADIUS = 48;
@@ -21,40 +22,44 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const I18N = {
   en: {
     autoSession: 'Auto (Latest Active Session)',
+    sweepOn: 'Radar',
+    sweepOff: 'Paused',
     reset: 'Reset',
     input: 'Input',
     cached: 'Cached',
     output: 'Output',
     steps: 'Steps',
     recentActivity: 'Recent Activity',
-    waiting: 'Waiting for agent activity…',
-    privacy: '100% Local · Zero Network · Name-Only Telemetry',
-    clearFilter: 'All',
+    waiting: 'Scanning for agent telemetry… (click center hub to ping)',
+    privacy: '100% Local · Passive Radar · Name-Only Telemetry',
+    hubHint: 'Click hub to emit a test radar ping',
     status: {
-      idle: 'Idle',
+      idle: 'Scanning',
       thinking: 'Thinking',
-      running_tools: 'Active',
+      running_tools: 'Tracking',
       background_busy: 'Background',
-      error: 'Error',
+      error: 'Alert',
     },
   },
   pt: {
     autoSession: 'Auto (Sessão Mais Recente)',
+    sweepOn: 'Radar',
+    sweepOff: 'Pausado',
     reset: 'Limpar',
     input: 'Entrada',
     cached: 'Cache',
     output: 'Saída',
     steps: 'Passos',
     recentActivity: 'Atividade Recente',
-    waiting: 'Aguardando atividade do agente…',
-    privacy: '100% Local · Sem Rede · Telemetria Sanitizada',
-    clearFilter: 'Todas',
+    waiting: 'Varrendo telemetria do agente… (clique no centro para testar ping)',
+    privacy: '100% Local · Radar Passivo · Telemetria Sanitizada',
+    hubHint: 'Clique no núcleo central para disparar um ping de radar',
     status: {
-      idle: 'Ocioso',
+      idle: 'Varrendo',
       thinking: 'Pensando',
-      running_tools: 'Ativo',
+      running_tools: 'Rastreando',
       background_busy: 'Background',
-      error: 'Erro',
+      error: 'Alerta',
     },
   },
 } as const;
@@ -74,18 +79,32 @@ const STATION_ICONS: Record<StationId, string> = {
 
 interface FlyingPulse {
   id: string;
+  station: StationId;
   fromX: number;
   fromY: number;
   toX: number;
   toY: number;
+  targetX: number;
+  targetY: number;
   color: string;
   multiplier: number;
   startedAt: number;
   durationMs: number;
+  rippleSpawned?: boolean;
 }
 
 interface CompletionWave {
   id: string;
+  startedAt: number;
+  durationMs: number;
+  color: string;
+}
+
+interface SonarRipple {
+  id: string;
+  x: number;
+  y: number;
+  color: string;
   startedAt: number;
   durationMs: number;
 }
@@ -101,12 +120,34 @@ function svgEl<K extends keyof SVGElementTagNameMap>(
   return el;
 }
 
-function stationCoords(meta: StationMeta): { x: number; y: number } {
-  const rad = (meta.angleDeg * Math.PI) / 180;
+function polarPoint(radius: number, angleDeg: number): { x: number; y: number } {
+  const rad = (angleDeg * Math.PI) / 180;
   return {
-    x: Math.cos(rad) * STATION_RADIUS,
-    y: Math.sin(rad) * STATION_RADIUS,
+    x: Math.cos(rad) * radius,
+    y: Math.sin(rad) * radius,
   };
+}
+
+/**
+ * Builds an annular sector SVG path (donut wedge) from `startDeg` to `endDeg`.
+ */
+function annularSectorPath(rInner: number, rOuter: number, startDeg: number, endDeg: number): string {
+  const p1 = polarPoint(rOuter, startDeg);
+  const p2 = polarPoint(rOuter, endDeg);
+  const p3 = polarPoint(rInner, endDeg);
+  const p4 = polarPoint(rInner, startDeg);
+  const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+  return [
+    `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+    `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+    `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+    `A ${rInner} ${rInner} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+    'Z',
+  ].join(' ');
+}
+
+function stationCoords(meta: StationMeta): { x: number; y: number } {
+  return polarPoint(STATION_RADIUS, meta.angleDeg);
 }
 
 const COORDS_BY_ID: Record<StationId, { x: number; y: number; meta: StationMeta }> = {} as Record<
@@ -142,11 +183,21 @@ function formatRelativeTime(ts: number, now: number): string {
   return `${Math.floor(diffMin / 60)}h`;
 }
 
+/**
+ * Positive angular distance (`0..360`) measuring how many degrees `targetDeg` lies BEHIND `beamDeg`
+ * assuming clockwise rotation (`beamDeg` increasing).
+ */
+function degreesBehindSweep(beamDeg: number, targetDeg: number): number {
+  const normBeam = ((beamDeg % 360) + 360) % 360;
+  const normTarget = ((targetDeg % 360) + 360) % 360;
+  return ((normBeam - normTarget) % 360 + 360) % 360;
+}
+
 class AgentRadarUI {
   private readonly app = new App({ name: 'Agent Radar', version: '0.1.0' }, {});
   private connected = false;
   private snapshot: RadarStateSnapshot | null = null;
-  private prefs: RadarPrefs = { lang: 'en', tokenBudget: 200000 };
+  private prefs: RadarPrefs = { lang: 'en', tokenBudget: 200000, sweepEnabled: true };
   private userInitializedLang = false;
   private selectedConversationId = '';
   private selectedStationFilter: StationId | null = null;
@@ -157,20 +208,29 @@ class AgentRadarUI {
 
   private flyingPulses: FlyingPulse[] = [];
   private waves: CompletionWave[] = [];
+  private ripples: SonarRipple[] = [];
+
+  private sweepAngleDeg = -90;
+  private lastFramePerf = performance.now();
+  private trailDashOffset = 0;
+
   private pollTimer: number | null = null;
   private pollInFlight = false;
 
   // DOM Elements
   private readonly layerGrid = document.getElementById('layer-grid')!;
+  private readonly layerSweep = document.getElementById('layer-sweep')!;
   private readonly layerTrail = document.getElementById('layer-trail')!;
   private readonly layerSpokes = document.getElementById('layer-spokes')!;
   private readonly layerWaves = document.getElementById('layer-waves')!;
+  private readonly layerRipples = document.getElementById('layer-ripples')!;
   private readonly layerPulses = document.getElementById('layer-pulses')!;
   private readonly layerStations = document.getElementById('layer-stations')!;
   private readonly layerHub = document.getElementById('layer-hub')!;
 
   private readonly statusPill = document.getElementById('status-pill')!;
   private readonly statusText = document.getElementById('status-text')!;
+  private readonly btnSweep = document.getElementById('btn-sweep') as HTMLButtonElement;
   private readonly btnBudget = document.getElementById('btn-budget') as HTMLButtonElement;
   private readonly btnLang = document.getElementById('btn-lang') as HTMLButtonElement;
   private readonly btnReset = document.getElementById('btn-reset') as HTMLButtonElement;
@@ -190,12 +250,18 @@ class AgentRadarUI {
   private readonly feedList = document.getElementById('feed-list')!;
   private readonly privacyFooter = document.getElementById('privacy-footer')!;
 
-  // Persistent SVG refs for smooth 60fps animation without DOM thrashing
+  // Persistent SVG refs for smooth 60fps animation
+  private sweepGroup!: SVGGElement;
+  private sweepLeadLine!: SVGLineElement;
+  private sweepSlices: SVGPathElement[] = [];
+  private hubPulseHalo!: SVGCircleElement;
+
   private spokeLines = new Map<StationId, SVGLineElement>();
   private stationNodes = new Map<
     StationId,
     {
       group: SVGGElement;
+      phosphorHalo: SVGCircleElement;
       circle: SVGCircleElement;
       activeSpin: SVGCircleElement;
       errorRing: SVGCircleElement;
@@ -218,7 +284,7 @@ class AgentRadarUI {
     this.bindControls();
     requestAnimationFrame((t) => this.animateFrame(t));
 
-    // Register MCP App handlers BEFORE connect() so no initial notification is missed
+    // Register MCP App handlers BEFORE connect()
     this.app.ontoolinput = ({ arguments: args }) => {
       if (args && typeof args.conversationId === 'string' && args.conversationId.trim()) {
         this.selectedConversationId = args.conversationId.trim();
@@ -257,18 +323,16 @@ class AgentRadarUI {
         this.renderChromeText();
       }
 
-      // Start immediate state fetch + adaptive polling
       await this.pollState();
       this.scheduleNextPoll();
     } catch {
-      // Standalone preview fallback
       this.renderChromeText();
     }
   }
 
   private buildStaticSvgScene(): void {
-    // 1. Radar concentric guide rings
-    for (const r of [64, 108, STATION_RADIUS]) {
+    // 1. Radar concentric range rings + 360° azimuth degree ticks
+    for (const r of [76, 114, STATION_RADIUS]) {
       this.layerGrid.appendChild(
         svgEl('circle', {
           cx: 0,
@@ -276,26 +340,83 @@ class AgentRadarUI {
           r,
           fill: 'none',
           stroke: 'var(--radar-grid)',
-          'stroke-width': r === STATION_RADIUS ? 1.1 : 0.8,
+          'stroke-width': r === STATION_RADIUS ? 1.15 : 0.85,
           'stroke-dasharray': r === STATION_RADIUS ? 'none' : '3 4',
         }),
       );
     }
 
-    // 2. Route trail path
+    // Outer azimuth dial ring & 40 precision ticks (major ticks at the 10 station angles)
+    for (let i = 0; i < 40; i++) {
+      const deg = -90 + i * 9;
+      const isStationAzimuth = i % 4 === 0;
+      const inner = isStationAzimuth ? DIAL_OUTER_RADIUS - 5.5 : DIAL_OUTER_RADIUS - 2.8;
+      const outer = DIAL_OUTER_RADIUS;
+      const pA = polarPoint(inner, deg);
+      const pB = polarPoint(outer, deg);
+      this.layerGrid.appendChild(
+        svgEl('line', {
+          x1: pA.x.toFixed(1),
+          y1: pA.y.toFixed(1),
+          x2: pB.x.toFixed(1),
+          y2: pB.y.toFixed(1),
+          stroke: 'var(--radar-spoke-idle)',
+          'stroke-width': isStationAzimuth ? 1.3 : 0.75,
+          opacity: isStationAzimuth ? 0.85 : 0.45,
+        }),
+      );
+    }
+
+    // 2. Signature Conical Azimuthal Radar Sweep Wedge (8 smooth gradient bands + leading scan beam)
+    this.sweepGroup = svgEl('g');
+    const sliceCount = 8;
+    const totalWedgeDeg = 42;
+    const stepDeg = totalWedgeDeg / sliceCount;
+    const rIn = RING_RADIUS + 4;
+    const rOut = STATION_RADIUS + 6;
+
+    for (let s = 0; s < sliceCount; s++) {
+      // Slice 0 is closest to leading edge (0 deg), trailing back into negative angles
+      const endDeg = -s * stepDeg;
+      const startDeg = -(s + 1) * stepDeg - 0.35;
+      const alpha = 0.17 * Math.pow(1 - s / sliceCount, 1.55);
+      const slice = svgEl('path', {
+        d: annularSectorPath(rIn, rOut, startDeg, endDeg),
+        fill: '#10b981',
+        opacity: alpha.toFixed(3),
+      });
+      this.sweepGroup.appendChild(slice);
+      this.sweepSlices.push(slice);
+    }
+
+    this.sweepLeadLine = svgEl('line', {
+      x1: rIn,
+      y1: 0,
+      x2: rOut,
+      y2: 0,
+      stroke: '#10b981',
+      'stroke-width': 1.55,
+      'stroke-linecap': 'round',
+      opacity: 0.62,
+      filter: 'url(#glow-soft)',
+    });
+    this.sweepGroup.appendChild(this.sweepLeadLine);
+    this.layerSweep.appendChild(this.sweepGroup);
+
+    // 3. Route trail path (animated signal flow)
     this.trailPath = svgEl('path', {
       d: '',
       fill: 'none',
       stroke: 'var(--accent-info)',
-      'stroke-width': 1.8,
+      'stroke-width': 1.9,
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
-      'stroke-dasharray': '4 3',
-      opacity: 0.48,
+      'stroke-dasharray': '6 5',
+      opacity: 0.58,
     });
     this.layerTrail.appendChild(this.trailPath);
 
-    // 3. Spokes & 10 Stations
+    // 4. Spokes & 10 Stations
     for (const st of STATIONS) {
       const { x, y } = COORDS_BY_ID[st.id];
 
@@ -317,8 +438,20 @@ class AgentRadarUI {
       });
       group.addEventListener('click', () => {
         this.selectedStationFilter = this.selectedStationFilter === st.id ? null : st.id;
+        // Emit a tactile sonar ripple when clicking a station
+        this.spawnSonarRipple(st.id, st.accent, performance.now());
         this.renderStations();
         this.renderFeed();
+      });
+
+      // Phosphor afterglow halo illuminated whenever the radar sweep beam crosses this station
+      const phosphorHalo = svgEl('circle', {
+        cx: 0,
+        cy: 0,
+        r: NODE_RADIUS + 5.5,
+        fill: st.accent,
+        opacity: 0,
+        filter: 'url(#glow-soft)',
       });
 
       const errorRing = svgEl('circle', {
@@ -338,9 +471,9 @@ class AgentRadarUI {
         r: NODE_RADIUS + 4,
         fill: 'none',
         stroke: st.accent,
-        'stroke-width': 2.2,
+        'stroke-width': 2.3,
         'stroke-linecap': 'round',
-        'stroke-dasharray': '22 130',
+        'stroke-dasharray': '24 130',
         opacity: 0,
       });
 
@@ -363,9 +496,8 @@ class AgentRadarUI {
         'stroke-linejoin': 'round',
       });
 
-      // Position text outside the ring radially so labels never collide with spokes
-      const labelYOffset = y < -110 ? -NODE_RADIUS - 15 : NODE_RADIUS + 14;
-      const subYOffset = y < -110 ? -NODE_RADIUS - 4 : NODE_RADIUS + 25;
+      const labelYOffset = y < -110 ? -NODE_RADIUS - 16 : NODE_RADIUS + 14;
+      const subYOffset = y < -110 ? -NODE_RADIUS - 5 : NODE_RADIUS + 25;
 
       const titleText = svgEl('text', {
         class: 'station-label',
@@ -381,7 +513,6 @@ class AgentRadarUI {
       });
       subText.textContent = '';
 
-      // Count badge on top-right corner of station circle
       const badgeGroup = svgEl('g', {
         transform: `translate(${NODE_RADIUS - 4}, ${-NODE_RADIUS + 4})`,
         opacity: 0,
@@ -408,6 +539,7 @@ class AgentRadarUI {
 
       const orbitsGroup = svgEl('g');
 
+      group.appendChild(phosphorHalo);
       group.appendChild(errorRing);
       group.appendChild(activeSpin);
       group.appendChild(orbitsGroup);
@@ -420,6 +552,7 @@ class AgentRadarUI {
       this.layerStations.appendChild(group);
       this.stationNodes.set(st.id, {
         group,
+        phosphorHalo,
         circle,
         activeSpin,
         errorRing,
@@ -432,7 +565,18 @@ class AgentRadarUI {
       });
     }
 
-    // 4. Central Hub + Context Saturation Ring
+    // 5. Central Hub + Context Saturation Ring (click to fire an interactive Radar Ping!)
+    this.hubPulseHalo = svgEl('circle', {
+      cx: 0,
+      cy: 0,
+      r: RING_RADIUS + 3,
+      fill: 'none',
+      stroke: '#8b5cf6',
+      'stroke-width': 2.2,
+      opacity: 0,
+      filter: 'url(#glow-soft)',
+    });
+
     const ringTrack = svgEl('circle', {
       cx: 0,
       cy: 0,
@@ -485,15 +629,59 @@ class AgentRadarUI {
     });
     this.hubModelText.textContent = 'auto';
 
+    this.layerHub.appendChild(this.hubPulseHalo);
     this.layerHub.appendChild(ringTrack);
     this.layerHub.appendChild(this.hubRingProgress);
     this.layerHub.appendChild(hubCore);
     this.layerHub.appendChild(this.hubPctText);
     this.layerHub.appendChild(this.hubTokensText);
     this.layerHub.appendChild(this.hubModelText);
+
+    this.layerHub.addEventListener('click', () => this.triggerInteractiveRadarPing());
+  }
+
+  /**
+   * Fires an interactive radar ping wave + replays signal packets toward visited stations
+   * so the user can test and experience the radar sweep & target-lock echoes anytime.
+   */
+  private triggerInteractiveRadarPing(): void {
+    const nowPerf = performance.now();
+    this.waves.push({
+      id: `manual_ping_${nowPerf}`,
+      startedAt: nowPerf,
+      durationMs: 1350,
+      color: '#10b981',
+    });
+
+    const visited = STATIONS.filter((st) => (this.snapshot?.stations[st.id]?.count ?? 0) > 0);
+    const targets = visited.length > 0 ? visited : STATIONS.slice(0, 5);
+    targets.forEach((st, idx) => {
+      const pos = COORDS_BY_ID[st.id];
+      this.flyingPulses.push({
+        id: `ping_${st.id}_${nowPerf}`,
+        station: st.id,
+        fromX: 0,
+        fromY: 0,
+        toX: pos.x,
+        toY: pos.y,
+        targetX: pos.x,
+        targetY: pos.y,
+        color: st.accent,
+        multiplier: 1,
+        startedAt: nowPerf + idx * 75,
+        durationMs: 760,
+      });
+    });
   }
 
   private bindControls(): void {
+    this.btnSweep.addEventListener('click', async () => {
+      const nextSweep = !(this.prefs.sweepEnabled !== false);
+      this.prefs.sweepEnabled = nextSweep;
+      this.renderAll();
+      await this.savePrefs({ sweepEnabled: nextSweep });
+    });
+
     this.btnLang.addEventListener('click', async () => {
       const nextLang = this.prefs.lang === 'en' ? 'pt' : 'en';
       this.prefs.lang = nextLang;
@@ -561,7 +749,7 @@ class AgentRadarUI {
       this.snapshot?.status === 'thinking' ||
       this.snapshot?.status === 'running_tools' ||
       this.snapshot?.status === 'background_busy';
-    const intervalMs = active ? 600 : 1600;
+    const intervalMs = active ? 500 : 1400;
     this.pollTimer = window.setTimeout(async () => {
       await this.pollState();
       this.scheduleNextPoll();
@@ -597,21 +785,32 @@ class AgentRadarUI {
 
     this.snapshot = snap;
     if (snap.prefs) {
-      this.prefs = snap.prefs;
+      this.prefs = {
+        ...snap.prefs,
+        sweepEnabled: snap.prefs.sweepEnabled !== false,
+      };
       this.userInitializedLang = true;
     }
 
     const nowPerf = performance.now();
 
-    // Enqueue flying pulses for newly observed events
     if (!this.initialSeedDone) {
       for (const p of snap.latestPulses) {
         this.seenPulseIds.add(p.id);
       }
-      // Animate the most recent pulse on initial open if recent (<10s)
-      const latest = snap.latestPulses[snap.latestPulses.length - 1];
-      if (latest && snap.serverTime - latest.ts < 10_000) {
-        this.spawnPulse(latest, nowPerf);
+      // On initial open, replay the last 3 pulses + a welcome radar wave so the user
+      // immediately experiences the recent route and target locks!
+      const welcomePulses = snap.latestPulses.slice(-3);
+      welcomePulses.forEach((p, idx) => {
+        this.spawnPulse(p, nowPerf + idx * 140);
+      });
+      if (welcomePulses.length > 0) {
+        this.waves.push({
+          id: `welcome_${nowPerf}`,
+          startedAt: nowPerf,
+          durationMs: 1200,
+          color: '#10b981',
+        });
       }
       this.lastSeenCompletionTs = snap.lastCompletionTs;
       this.initialSeedDone = true;
@@ -621,7 +820,7 @@ class AgentRadarUI {
         if (!this.seenPulseIds.has(p.id)) {
           this.seenPulseIds.add(p.id);
           this.spawnPulse(p, nowPerf + delayOffset);
-          delayOffset += 95;
+          delayOffset += 110;
         }
       }
       if (snap.lastCompletionTs > 0 && snap.lastCompletionTs !== this.lastSeenCompletionTs) {
@@ -629,7 +828,8 @@ class AgentRadarUI {
         this.waves.push({
           id: `wave_${snap.lastCompletionTs}`,
           startedAt: nowPerf,
-          durationMs: 1250,
+          durationMs: 1400,
+          color: '#10b981',
         });
       }
     }
@@ -643,17 +843,47 @@ class AgentRadarUI {
   ): void {
     const fromPos = p.from === 'hub' ? { x: 0, y: 0 } : COORDS_BY_ID[p.from];
     const toPos = p.to === 'hub' ? { x: 0, y: 0 } : COORDS_BY_ID[p.to];
-    const stMeta = COORDS_BY_ID[p.station]?.meta;
+    const stCoord = COORDS_BY_ID[p.station];
+    const color = p.isError ? '#ef4444' : stCoord?.meta.accent ?? '#3b82f6';
+
+    // If originating from 'you' toward 'hub', also ripple the 'you' station immediately
+    if (p.from !== 'hub') {
+      this.spawnSonarRipple(p.from, color, startAtPerf);
+    }
+
     this.flyingPulses.push({
       id: p.id,
+      station: p.station,
       fromX: fromPos.x,
       fromY: fromPos.y,
       toX: toPos.x,
       toY: toPos.y,
-      color: p.isError ? '#ef4444' : stMeta?.accent ?? '#3b82f6',
+      targetX: stCoord.x,
+      targetY: stCoord.y,
+      color,
       multiplier: p.multiplier,
       startedAt: startAtPerf,
-      durationMs: 680,
+      durationMs: 840,
+    });
+  }
+
+  private spawnSonarRipple(station: StationId, color: string, startAtPerf: number): void {
+    const pos = COORDS_BY_ID[station];
+    this.ripples.push({
+      id: `rip1_${station}_${startAtPerf}`,
+      x: pos.x,
+      y: pos.y,
+      color,
+      startedAt: startAtPerf,
+      durationMs: 1450,
+    });
+    this.ripples.push({
+      id: `rip2_${station}_${startAtPerf}`,
+      x: pos.x,
+      y: pos.y,
+      color,
+      startedAt: startAtPerf + 220,
+      durationMs: 1450,
     });
   }
 
@@ -668,9 +898,14 @@ class AgentRadarUI {
 
   private renderChromeText(): void {
     const t = I18N[this.prefs.lang];
+    const sweepOn = this.prefs.sweepEnabled !== false;
+    this.btnSweep.textContent = sweepOn ? t.sweepOn : t.sweepOff;
+    this.btnSweep.classList.toggle('is-active', sweepOn);
+
     this.btnLang.textContent = this.prefs.lang.toUpperCase();
     this.btnBudget.textContent = this.prefs.tokenBudget === 1000000 ? '1M' : '200k';
     this.btnReset.textContent = t.reset;
+    this.layerHub.setAttribute('title', t.hubHint);
 
     const statusKey = this.snapshot?.status ?? 'idle';
     this.statusPill.setAttribute('data-status', statusKey);
@@ -754,7 +989,6 @@ class AgentRadarUI {
       const hasError = state?.hasError ?? false;
       const isSelected = this.selectedStationFilter === st.id;
 
-      // Spoke thickness grows logarithmically with station usage frequency
       const width = count === 0 ? 1.2 : Math.min(5.4, 1.45 + Math.log2(count + 1) * 0.85);
       spoke.setAttribute('stroke-width', width.toFixed(2));
       spoke.setAttribute(
@@ -768,10 +1002,7 @@ class AgentRadarUI {
               : 'var(--radar-spoke-idle)',
       );
 
-      refs.circle.setAttribute(
-        'stroke',
-        hasError ? 'var(--accent-err)' : st.accent,
-      );
+      refs.circle.setAttribute('stroke', hasError ? 'var(--accent-err)' : st.accent);
       refs.circle.setAttribute(
         'stroke-width',
         isSelected || activeCount > 0 ? '2.7' : count > 0 ? '2.0' : '1.4',
@@ -784,7 +1015,6 @@ class AgentRadarUI {
       refs.errorRing.setAttribute('opacity', hasError ? '0.9' : '0');
       refs.activeSpin.setAttribute('opacity', activeCount > 0 ? '0.95' : '0');
 
-      // Sublabel shows short last sanitized action
       const shortSub = state?.lastLabel ? state.lastLabel.slice(0, 16) : '';
       refs.subText.textContent = shortSub;
 
@@ -812,7 +1042,6 @@ class AgentRadarUI {
     for (let i = 1; i < pts.length; i++) {
       const prev = pts[i - 1]!;
       const curr = pts[i]!;
-      // Slight inward curve toward the hub for an organic transit-map route line
       const cx = ((prev.x + curr.x) / 2) * 0.62;
       const cy = ((prev.y + curr.y) / 2) * 0.62;
       d += ` Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${curr.x.toFixed(1)} ${curr.y.toFixed(1)}`;
@@ -867,7 +1096,87 @@ class AgentRadarUI {
   }
 
   private animateFrame(nowPerf: number): void {
-    // 1. Spin active station clock arcs
+    const dtSec = Math.min(0.1, Math.max(0.001, (nowPerf - this.lastFramePerf) / 1000));
+    this.lastFramePerf = nowPerf;
+
+    const status = this.snapshot?.status ?? 'idle';
+    const sweepOn = this.prefs.sweepEnabled !== false;
+
+    // 1. Azimuthal Radar Sweep & Phosphor Blip Resonance
+    if (sweepOn) {
+      this.sweepGroup.setAttribute('opacity', '1');
+      const degPerSec =
+        status === 'thinking' || status === 'running_tools'
+          ? 112
+          : status === 'background_busy'
+            ? 68
+            : 34;
+      this.sweepAngleDeg = (this.sweepAngleDeg + dtSec * degPerSec) % 360;
+      this.sweepGroup.setAttribute('transform', `rotate(${this.sweepAngleDeg.toFixed(2)})`);
+
+      const sweepColor =
+        status === 'error'
+          ? '#ef4444'
+          : status === 'thinking'
+            ? '#8b5cf6'
+            : '#10b981';
+      this.sweepLeadLine.setAttribute('stroke', sweepColor);
+      for (const slice of this.sweepSlices) {
+        slice.setAttribute('fill', sweepColor);
+      }
+
+      // Phosphor afterglow on stations swept by the rotating radar beam
+      for (const st of STATIONS) {
+        const refs = this.stationNodes.get(st.id);
+        if (!refs) continue;
+        const stState = this.snapshot?.stations[st.id];
+        const count = stState?.count ?? 0;
+        const activeCount = stState?.activeCount ?? 0;
+        const hasError = stState?.hasError ?? false;
+
+        if (count > 0 || activeCount > 0 || hasError) {
+          const behind = degreesBehindSweep(this.sweepAngleDeg, st.angleDeg);
+          if (behind <= 62) {
+            const intensity = Math.exp(-behind / 22) * (activeCount > 0 ? 0.55 : 0.34);
+            refs.phosphorHalo.setAttribute('opacity', intensity.toFixed(3));
+            const pulseR = NODE_RADIUS + 4 + Math.exp(-behind / 18) * 4.5;
+            refs.phosphorHalo.setAttribute('r', pulseR.toFixed(2));
+          } else {
+            refs.phosphorHalo.setAttribute('opacity', '0');
+          }
+        } else {
+          refs.phosphorHalo.setAttribute('opacity', '0');
+        }
+      }
+    } else {
+      this.sweepGroup.setAttribute('opacity', '0');
+      for (const st of STATIONS) {
+        this.stationNodes.get(st.id)?.phosphorHalo.setAttribute('opacity', '0');
+      }
+    }
+
+    // 2. Continuous directional flow along the active Route Trail
+    if (this.trailPath.getAttribute('d')) {
+      const trailSpeed = status === 'idle' ? 14 : 34;
+      this.trailDashOffset = (this.trailDashOffset - dtSec * trailSpeed) % 110;
+      this.trailPath.setAttribute('stroke-dashoffset', this.trailDashOffset.toFixed(1));
+    }
+
+    // 3. Breathing Central Hub Halo while Thinking / Active
+    if (status === 'thinking' || status === 'running_tools') {
+      const breath = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(nowPerf / 260));
+      const haloR = RING_RADIUS + 3 + 3.5 * (0.5 + 0.5 * Math.sin(nowPerf / 260));
+      this.hubPulseHalo.setAttribute('opacity', breath.toFixed(2));
+      this.hubPulseHalo.setAttribute('r', haloR.toFixed(1));
+      this.hubPulseHalo.setAttribute(
+        'stroke',
+        status === 'thinking' ? '#8b5cf6' : '#10b981',
+      );
+    } else {
+      this.hubPulseHalo.setAttribute('opacity', '0');
+    }
+
+    // 4. Spin active station clock arcs
     const angle = ((nowPerf / 1000) * 260) % 360;
     for (const st of STATIONS) {
       const refs = this.stationNodes.get(st.id);
@@ -877,7 +1186,7 @@ class AgentRadarUI {
       }
     }
 
-    // 2. Orbit active subagent dots around the Agents station
+    // 5. Orbit active subagent dots around the Agents station
     const agentsRefs = this.stationNodes.get('agents');
     if (agentsRefs) {
       const orbits = this.snapshot?.orbitingSubagents ?? [];
@@ -901,7 +1210,7 @@ class AgentRadarUI {
       }
     }
 
-    // 3. Animate flying pulses along spokes
+    // 6. Animate flying vector signal packets along spokes -> trigger Sonar Ripples on arrival
     this.layerPulses.innerHTML = '';
     const remainingPulses: FlyingPulse[] = [];
     for (const p of this.flyingPulses) {
@@ -910,14 +1219,19 @@ class AgentRadarUI {
         continue;
       }
       const progress = (nowPerf - p.startedAt) / p.durationMs;
+      if (progress >= 0.92 && !p.rippleSpawned) {
+        p.rippleSpawned = true;
+        if (p.toX !== 0 || p.toY !== 0) {
+          this.spawnSonarRipple(p.station, p.color, nowPerf);
+        }
+      }
       if (progress >= 1) continue;
       remainingPulses.push(p);
 
-      // Ease-out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
+      const eased = 1 - Math.pow(1 - progress, 2.6);
       const x = p.fromX + (p.toX - p.fromX) * eased;
       const y = p.fromY + (p.toY - p.fromY) * eased;
-      const tailProgress = Math.max(0, eased - 0.14);
+      const tailProgress = Math.max(0, eased - 0.22);
       const tx = p.fromX + (p.toX - p.fromX) * tailProgress;
       const ty = p.fromY + (p.toY - p.fromY) * tailProgress;
 
@@ -928,16 +1242,16 @@ class AgentRadarUI {
           x2: x.toFixed(1),
           y2: y.toFixed(1),
           stroke: p.color,
-          'stroke-width': 3.2,
+          'stroke-width': 3.4,
           'stroke-linecap': 'round',
-          opacity: (1 - progress * 0.35).toFixed(2),
+          opacity: (1 - progress * 0.3).toFixed(2),
         }),
       );
       this.layerPulses.appendChild(
         svgEl('circle', {
           cx: x.toFixed(1),
           cy: y.toFixed(1),
-          r: 4.5,
+          r: 4.8,
           fill: p.color,
           filter: 'url(#glow-soft)',
         }),
@@ -957,23 +1271,52 @@ class AgentRadarUI {
     }
     this.flyingPulses = remainingPulses;
 
-    // 4. Animate expanding completion wave rings
+    // 7. Animate Target-Lock Sonar Ripples at destination stations
+    this.layerRipples.innerHTML = '';
+    const remainingRipples: SonarRipple[] = [];
+    for (const rp of this.ripples) {
+      if (nowPerf < rp.startedAt) {
+        remainingRipples.push(rp);
+        continue;
+      }
+      const progress = (nowPerf - rp.startedAt) / rp.durationMs;
+      if (progress >= 1) continue;
+      remainingRipples.push(rp);
+
+      const eased = 1 - Math.pow(1 - progress, 2.2);
+      const r = NODE_RADIUS + eased * 19;
+      const alpha = (1 - progress) * 0.65;
+      this.layerRipples.appendChild(
+        svgEl('circle', {
+          cx: rp.x.toFixed(1),
+          cy: rp.y.toFixed(1),
+          r: r.toFixed(1),
+          fill: 'none',
+          stroke: rp.color,
+          'stroke-width': (2.1 - progress * 1.1).toFixed(2),
+          opacity: alpha.toFixed(2),
+        }),
+      );
+    }
+    this.ripples = remainingRipples;
+
+    // 8. Animate expanding completion / manual ping wave rings
     this.layerWaves.innerHTML = '';
     const remainingWaves: CompletionWave[] = [];
     for (const w of this.waves) {
       const progress = (nowPerf - w.startedAt) / w.durationMs;
       if (progress >= 1) continue;
       remainingWaves.push(w);
-      const r = HUB_RADIUS + (STATION_RADIUS + 20 - HUB_RADIUS) * progress;
-      const alpha = (1 - progress) * 0.55;
+      const r = HUB_RADIUS + (DIAL_OUTER_RADIUS - HUB_RADIUS) * progress;
+      const alpha = (1 - progress) * 0.52;
       this.layerWaves.appendChild(
         svgEl('circle', {
           cx: 0,
           cy: 0,
           r: r.toFixed(1),
           fill: 'none',
-          stroke: 'var(--accent-ok)',
-          'stroke-width': 2,
+          stroke: w.color,
+          'stroke-width': 1.9,
           opacity: alpha.toFixed(2),
         }),
       );

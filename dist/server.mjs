@@ -21926,10 +21926,17 @@ var STALE_SUBAGENT_MS = 6e5;
 var RadarStateStore = class {
   dataDir;
   transcriptCache = /* @__PURE__ */ new Map();
+  fallbackDataDirs;
   constructor(dataDir) {
     const cleanArg = dataDir?.trim();
     const cleanEnv = process.env.PLUGIN_DATA?.trim();
-    this.dataDir = (cleanArg && !cleanArg.includes("${") ? cleanArg : "") || (cleanEnv && !cleanEnv.includes("${") ? cleanEnv : "") || path.join(os.homedir(), ".gemini", "antigravity", "plugin-data", "agent-radar");
+    const defaultAgyDir = path.join(os.homedir(), ".gemini", "antigravity", "plugin_data", "agent-radar");
+    this.dataDir = (cleanArg && !cleanArg.includes("${") ? cleanArg : "") || (cleanEnv && !cleanEnv.includes("${") ? cleanEnv : "") || defaultAgyDir;
+    this.fallbackDataDirs = [
+      this.dataDir,
+      defaultAgyDir,
+      path.join(os.homedir(), ".gemini", "codenotch-bridge", "plugin_data", "agent-radar")
+    ].filter((dir, idx, arr) => arr.indexOf(dir) === idx);
   }
   getDataDir() {
     return this.dataDir;
@@ -21941,18 +21948,20 @@ var RadarStateStore = class {
         const raw = JSON.parse(fs.readFileSync(prefsPath, "utf8"));
         return {
           lang: raw.lang === "pt" ? "pt" : "en",
-          tokenBudget: raw.tokenBudget === 1e6 ? 1e6 : 2e5
+          tokenBudget: raw.tokenBudget === 1e6 ? 1e6 : 2e5,
+          sweepEnabled: raw.sweepEnabled !== false
         };
       }
     } catch {
     }
-    return { lang: "en", tokenBudget: 2e5 };
+    return { lang: "en", tokenBudget: 2e5, sweepEnabled: true };
   }
   savePrefs(partial2) {
     const current = this.loadPrefs();
     const updated = {
       lang: partial2.lang === "pt" ? "pt" : partial2.lang === "en" ? "en" : current.lang,
-      tokenBudget: partial2.tokenBudget === 1e6 ? 1e6 : partial2.tokenBudget === 2e5 ? 2e5 : current.tokenBudget
+      tokenBudget: partial2.tokenBudget === 1e6 ? 1e6 : partial2.tokenBudget === 2e5 ? 2e5 : current.tokenBudget,
+      sweepEnabled: typeof partial2.sweepEnabled === "boolean" ? partial2.sweepEnabled : current.sweepEnabled !== false
     };
     fs.mkdirSync(this.dataDir, { recursive: true });
     fs.writeFileSync(path.join(this.dataDir, "prefs.json"), JSON.stringify(updated, null, 2), "utf8");
@@ -21972,10 +21981,11 @@ var RadarStateStore = class {
     }
   }
   listSessions() {
-    const eventsDir = path.join(this.dataDir, "events");
-    const summaries = [];
-    try {
-      if (fs.existsSync(eventsDir)) {
+    const summariesByConv = /* @__PURE__ */ new Map();
+    for (const baseDir of this.fallbackDataDirs) {
+      const eventsDir = path.join(baseDir, "events");
+      try {
+        if (!fs.existsSync(eventsDir)) continue;
         const files = fs.readdirSync(eventsDir).filter((f) => f.endsWith(".jsonl"));
         for (const file of files) {
           const fullPath = path.join(eventsDir, file);
@@ -21985,19 +21995,24 @@ var RadarStateStore = class {
             if (!content) continue;
             const lines = content.split("\n");
             const lastEvent = JSON.parse(lines[lines.length - 1]);
-            summaries.push({
-              conversationId: convId,
-              workspaceName: lastEvent.workspaceName || "workspace",
-              modelName: lastEvent.modelName || "auto",
-              lastActiveTs: lastEvent.ts || fs.statSync(fullPath).mtimeMs,
-              eventCount: lines.length
-            });
+            const ts = lastEvent.ts || fs.statSync(fullPath).mtimeMs;
+            const existing = summariesByConv.get(convId);
+            if (!existing || ts > existing.lastActiveTs) {
+              summariesByConv.set(convId, {
+                conversationId: convId,
+                workspaceName: lastEvent.workspaceName || "workspace",
+                modelName: lastEvent.modelName || "auto",
+                lastActiveTs: ts,
+                eventCount: lines.length
+              });
+            }
           } catch {
           }
         }
+      } catch {
       }
-    } catch {
     }
+    const summaries = Array.from(summariesByConv.values());
     if (summaries.length === 0) {
       const discovered = this.discoverRecentBrainTranscripts(5);
       for (const item of discovered) {
@@ -22017,14 +22032,23 @@ var RadarStateStore = class {
     if (requestedId && requestedId.trim()) {
       return requestedId.trim().replace(/[^a-zA-Z0-9_-]/g, "");
     }
-    const latestMetaPath = path.join(this.dataDir, "latest_session.json");
-    try {
-      if (fs.existsSync(latestMetaPath)) {
-        const meta = JSON.parse(fs.readFileSync(latestMetaPath, "utf8"));
-        if (meta.conversationId) return meta.conversationId;
+    let bestId = "";
+    let bestTs = 0;
+    for (const baseDir of this.fallbackDataDirs) {
+      const latestMetaPath = path.join(baseDir, "latest_session.json");
+      try {
+        if (fs.existsSync(latestMetaPath)) {
+          const meta = JSON.parse(fs.readFileSync(latestMetaPath, "utf8"));
+          const ts = meta.ts ?? 0;
+          if (meta.conversationId && ts >= bestTs) {
+            bestId = meta.conversationId;
+            bestTs = ts;
+          }
+        }
+      } catch {
       }
-    } catch {
     }
+    if (bestId) return bestId;
     const sessions = this.listSessions();
     return sessions[0]?.conversationId ?? "waiting";
   }
@@ -22090,6 +22114,7 @@ var RadarStateStore = class {
         const prevPulse = pulseBuckets[pulseBuckets.length - 1];
         if (prevPulse && prevPulse.station === ev.station && (prevPulse.stepKey === stepKey || Math.abs(ev.ts - prevPulse.ts) <= 300)) {
           prevPulse.multiplier++;
+          prevPulse.id = `p_${i}_${ev.ts}_m${prevPulse.multiplier}`;
           prevPulse.ts = ev.ts;
           prevPulse.label = ev.label;
           const prevFeed = recentFeed[recentFeed.length - 1];
@@ -22232,23 +22257,25 @@ var RadarStateStore = class {
   readSessionEvents(conversationId) {
     if (!conversationId || conversationId === "waiting") return [];
     const safeId = conversationId.replace(/[^a-zA-Z0-9_-]/g, "");
-    const filePath = path.join(this.dataDir, "events", `${safeId}.jsonl`);
-    try {
-      if (!fs.existsSync(filePath)) return [];
-      const raw = fs.readFileSync(filePath, "utf8").trim();
-      if (!raw) return [];
-      const out = [];
-      for (const line of raw.split("\n")) {
-        if (!line.trim()) continue;
-        try {
-          out.push(JSON.parse(line));
-        } catch {
+    for (const baseDir of this.fallbackDataDirs) {
+      const filePath = path.join(baseDir, "events", `${safeId}.jsonl`);
+      try {
+        if (!fs.existsSync(filePath)) continue;
+        const raw = fs.readFileSync(filePath, "utf8").trim();
+        if (!raw) continue;
+        const out = [];
+        for (const line of raw.split("\n")) {
+          if (!line.trim()) continue;
+          try {
+            out.push(JSON.parse(line));
+          } catch {
+          }
         }
+        if (out.length > 0) return out;
+      } catch {
       }
-      return out;
-    } catch {
-      return [];
     }
+    return [];
   }
   findTranscriptPath(conversationId, events) {
     for (let i = events.length - 1; i >= 0; i--) {
@@ -22579,7 +22606,8 @@ async function main() {
       description: "App-only UI preferences persistence (EN/PT language, context ring scale).",
       inputSchema: {
         lang: external_exports.enum(["en", "pt"]).optional(),
-        tokenBudget: external_exports.union([external_exports.literal(2e5), external_exports.literal(1e6)]).optional()
+        tokenBudget: external_exports.union([external_exports.literal(2e5), external_exports.literal(1e6)]).optional(),
+        sweepEnabled: external_exports.boolean().optional()
       },
       _meta: {
         ui: {
@@ -22587,8 +22615,8 @@ async function main() {
         }
       }
     },
-    async ({ lang, tokenBudget }) => {
-      const prefs = store.savePrefs({ lang, tokenBudget });
+    async ({ lang, tokenBudget, sweepEnabled }) => {
+      const prefs = store.savePrefs({ lang, tokenBudget, sweepEnabled });
       return {
         content: [{ type: "text", text: "saved" }],
         structuredContent: { prefs }

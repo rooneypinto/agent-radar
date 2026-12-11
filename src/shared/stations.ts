@@ -124,6 +124,7 @@ export interface RadarEvent {
 export interface RadarPrefs {
   lang: 'en' | 'pt';
   tokenBudget: 200000 | 1000000;
+  sweepEnabled?: boolean;
 }
 
 export interface ContextMetrics {
