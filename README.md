@@ -23,14 +23,14 @@ While *Lot Map* frames an agent session around a transit/station map metaphor, *
 ## Key Features
 
 - **10 Native Antigravity Stations**:
-  1. **You / Você**: User prompts and interactive questions.
-  2. **Model / Modelo**: Planner invocations, step latency, and active model badge.
-  3. **Memory / Memória**: External MCP server tool and resource calls.
-  4. **Files / Arquivos**: Workspace reads, writes, edits, and searches (truncated to last 2 path segments).
-  5. **Shell / Terminal**: Sandboxed/host commands and background tasks (sanitized to binary + subcommand only).
-  6. **Network / Rede**: Web searches, URL reads (hostname only), and Marketplace queries.
-  7. **Browser / Navegador**: Live browser subagent and web UI tasks.
-  8. **Agents / Agentes**: Subagents, workflows, and swarm members — renders **orbiting satellites** while subagents run.
+  1. **You**: User prompts and interactive questions.
+  2. **Model**: Planner invocations, step latency, and active model badge.
+  3. **Memory**: External MCP server tool and resource calls.
+  4. **Files**: Workspace reads, writes, edits, and searches (truncated to last 2 path segments).
+  5. **Shell**: Sandboxed/host commands and background tasks (sanitized to binary + subcommand only).
+  6. **Network**: Web searches, URL reads (hostname only), and Marketplace queries.
+  7. **Browser**: Live browser subagent and web UI tasks.
+  8. **Agents**: Subagents, workflows, and swarm members — renders **orbiting satellites** while subagents run.
   9. **Skills**: Automatically detects on-demand Antigravity `SKILL.md` activations.
   10. **Hooks**: Session lifecycle milestones, focus updates, and completion status.
 - **Real Per-Call Latency & Station Performance Inspector**: Measures execution duration (`ms` / `s`) between `PreToolUse` and `PostToolUse`, highlights slow bottlenecks, and opens a 4-metric performance card (Calls, Avg Time, Total Time, Errors) when you click any station (`Esc` to clear).
