@@ -69,7 +69,7 @@ test('MCP server aggregates parallel pulses, orbiting subagents, error states, a
     toolCall: { id: 'f2', name: 'read_file', args: { Path: '/repo/src/b.ts' } },
   });
 
-  // Spawn an active subagent (stays in-flight -> orbiting dot!)
+  // Spawn an active research subagent + an active browser subagent (both stay orbiting after async PostToolUse!)
   sendHook({
     hookEventName: 'PreToolUse',
     stepIdx: 3,
@@ -77,6 +77,33 @@ test('MCP server aggregates parallel pulses, orbiting subagents, error states, a
       id: 'sub1',
       name: 'invoke_subagent',
       args: { TypeName: 'research', Role: 'Codebase Researcher' },
+    },
+  });
+  sendHook({
+    hookEventName: 'PostToolUse',
+    stepIdx: 3,
+    toolCall: {
+      id: 'sub1',
+      name: 'invoke_subagent',
+      args: { TypeName: 'research', Role: 'Codebase Researcher' },
+    },
+  });
+  sendHook({
+    hookEventName: 'PreToolUse',
+    stepIdx: 3,
+    toolCall: {
+      id: 'sub_browser_1',
+      name: 'invoke_subagent',
+      args: { TypeName: 'browser', Role: 'Docs Verifier' },
+    },
+  });
+  sendHook({
+    hookEventName: 'PostToolUse',
+    stepIdx: 3,
+    toolCall: {
+      id: 'sub_browser_1',
+      name: 'invoke_subagent',
+      args: { TypeName: 'browser', Role: 'Docs Verifier' },
     },
   });
 
@@ -114,13 +141,39 @@ test('MCP server aggregates parallel pulses, orbiting subagents, error states, a
   assert.ok(snap.stations.files.totalDurationMs >= 2);
   assert.equal(snap.stations.shell.hasError, true);
   assert.equal(snap.stations.shell.errorCount, 1);
-  assert.equal(snap.orbitingSubagents.length, 1);
-  assert.equal(snap.orbitingSubagents[0].role, 'Codebase-Researcher');
+  assert.equal(snap.orbitingSubagents.length, 2);
+  const researchSat = snap.orbitingSubagents.find((s) => s.callId === 'sub1');
+  const browserSat = snap.orbitingSubagents.find((s) => s.callId === 'sub_browser_1');
+  assert.ok(researchSat);
+  assert.equal(researchSat.role, 'Codebase-Researcher');
+  assert.equal(researchSat.subagentType, 'research');
+  assert.equal(researchSat.station, 'agents');
+  assert.ok(browserSat);
+  assert.equal(browserSat.role, 'Docs-Verifier');
+  assert.equal(browserSat.subagentType, 'browser');
+  assert.equal(browserSat.station, 'browser');
+
+  // Verify chronological replay timeline frames are populated
+  assert.ok(Array.isArray(snap.timeline));
+  assert.ok(snap.timeline.length >= 5);
+  assert.equal(snap.timeline[0].station, 'you');
 
   // Parallel file reads grouped with multiplier ×2
   const filesPulse = snap.latestPulses.find((p) => p.station === 'files');
   assert.ok(filesPulse);
   assert.equal(filesPulse.multiplier, 2);
+
+  // Stop with fullyIdle: false keeps background subagents orbiting
+  sendHook({ hookEventName: 'Stop', terminationReason: 'NO_TOOL_CALL', fullyIdle: false });
+  const stateWhileWaiting = await client.callTool({ name: 'app_get_state', arguments: {} });
+  assert.equal(stateWhileWaiting.structuredContent.orbitingSubagents.length, 2);
+
+  // Stop with fullyIdle: true finalizes orbiting subagents into recentSubagents
+  sendHook({ hookEventName: 'Stop', terminationReason: 'NO_TOOL_CALL', fullyIdle: true });
+  const stateIdle = await client.callTool({ name: 'app_get_state', arguments: {} });
+  assert.equal(stateIdle.structuredContent.orbitingSubagents.length, 0);
+  assert.equal(stateIdle.structuredContent.recentSubagents.length, 2);
+  assert.ok(stateIdle.structuredContent.recentSubagents.every((s) => s.status === 'done'));
 
   // Next user prompt clears previous red error state and resets in-flight
   sendHook({ hookEventName: 'PreInvocation', invocationNum: 0, modelName: 'gemini-4-carbon-medium' });

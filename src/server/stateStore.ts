@@ -11,9 +11,11 @@ import {
   type RadarEvent,
   type RadarPrefs,
   type RadarStateSnapshot,
+  type ReplayPulseFrame,
   type SessionSummary,
   type StationId,
   type StationState,
+  type SubagentKind,
   type SubagentOrbitItem,
 } from '../shared/stations.js';
 
@@ -217,22 +219,30 @@ export class RadarStateStore {
     const stations = this.createInitialStations();
     const inFlight = new Map<
       string,
-      { event: RadarEvent; feedItem?: ActivityFeedItem; subItem?: ActivitySubItem }
+      {
+        event: RadarEvent;
+        feedItem?: ActivityFeedItem;
+        subItem?: ActivitySubItem;
+        pulseBucket?: ReplayPulseFrame & { stepKey: string };
+      }
     >();
     const orbitingMap = new Map<string, SubagentOrbitItem>();
+    const recentSubagentsMap = new Map<string, SubagentOrbitItem>();
     const trail: StationId[] = [];
     const recentFeed: ActivityFeedItem[] = [];
-    const pulseBuckets: Array<{
-      id: string;
-      ts: number;
-      from: StationId | 'hub';
-      to: StationId | 'hub';
-      station: StationId;
-      label: string;
-      stepKey: string;
-      multiplier: number;
-      isError: boolean;
-    }> = [];
+    const pulseBuckets: Array<ReplayPulseFrame & { stepKey: string }> = [];
+
+    const inferSubagentKind = (ev: RadarEvent): SubagentKind => {
+      if (ev.subagentType) return ev.subagentType;
+      if (ev.station === 'browser' || ev.label.startsWith('browser:')) return 'browser';
+      if (ev.toolName === 'run_workflow' || ev.label === 'workflow') return 'workflow';
+      if (ev.toolName === 'swarm' || ev.label.startsWith('swarm:')) return 'swarm';
+      const low = ev.label.toLowerCase();
+      if (low.includes('research')) return 'research';
+      if (low.includes('image')) return 'image-generator';
+      if (low === 'self') return 'self';
+      return 'custom';
+    };
 
     let turnCount = 0;
     let lastCompletionTs = 0;
@@ -278,6 +288,7 @@ export class RadarStateStore {
           ts: ev.ts,
           isError: ev.isError,
         };
+        let activeBucket: (ReplayPulseFrame & { stepKey: string }) | undefined;
         // Group parallel pulses flying out together (e.g. ×2, ×3)
         const stepKey = `${ev.station}:${ev.stepIdx ?? Math.floor(ev.ts / 350)}`;
         const prevPulse = pulseBuckets[pulseBuckets.length - 1];
@@ -290,6 +301,10 @@ export class RadarStateStore {
           prevPulse.id = `p_${i}_${ev.ts}_m${prevPulse.multiplier}`;
           prevPulse.ts = ev.ts;
           prevPulse.label = ev.label;
+          if (ev.isSubagent) {
+            prevPulse.subagentType = inferSubagentKind(ev);
+          }
+          activeBucket = prevPulse;
           const prevFeed = recentFeed[recentFeed.length - 1];
           if (prevFeed && prevFeed.station === ev.station) {
             prevFeed.multiplier = prevPulse.multiplier;
@@ -302,17 +317,22 @@ export class RadarStateStore {
         } else {
           const fromNode: StationId | 'hub' = ev.station === 'you' ? 'you' : 'hub';
           const toNode: StationId | 'hub' = ev.station === 'you' ? 'hub' : ev.station;
-          pulseBuckets.push({
+          activeBucket = {
             id: `p_${i}_${ev.ts}`,
             ts: ev.ts,
             from: fromNode,
             to: toNode,
             station: ev.station,
             label: ev.label,
+            toolName: ev.toolName,
+            hookEvent: ev.hookEvent,
+            stepIdx: ev.stepIdx,
             stepKey,
             multiplier: 1,
             isError: Boolean(ev.isError),
-          });
+            subagentType: ev.isSubagent ? inferSubagentKind(ev) : undefined,
+          };
+          pulseBuckets.push(activeBucket);
           createdFeedItem = {
             id: `f_${i}_${ev.ts}`,
             callId: ev.callId,
@@ -336,14 +356,37 @@ export class RadarStateStore {
             event: ev,
             feedItem: createdFeedItem,
             subItem: createdSubItem,
+            pulseBucket: activeBucket,
           });
           if (ev.isSubagent) {
-            orbitingMap.set(ev.callId, {
+            const subKind = inferSubagentKind(ev);
+            const targetStation: 'agents' | 'browser' =
+              ev.station === 'browser' || subKind === 'browser' ? 'browser' : 'agents';
+            const cleanRole = ev.label.replace(/^browser:/i, '');
+            const orbitItem: SubagentOrbitItem = {
               callId: ev.callId,
-              role: ev.label,
+              role: cleanRole,
+              subagentType: subKind,
+              station: targetStation,
               startedAt: ev.ts,
-            });
+              status: 'running',
+            };
+            orbitingMap.set(ev.callId, orbitItem);
+            recentSubagentsMap.set(ev.callId, { ...orbitItem });
           }
+        } else if (ev.phase === 'instant' && ev.isSubagent) {
+          const subKind = inferSubagentKind(ev);
+          const targetStation: 'agents' | 'browser' =
+            ev.station === 'browser' || subKind === 'browser' ? 'browser' : 'agents';
+          const key = ev.callId || `inst_sub_${i}_${ev.ts}`;
+          recentSubagentsMap.set(key, {
+            callId: key,
+            role: ev.label.replace(/^browser:/i, ''),
+            subagentType: subKind,
+            station: targetStation,
+            startedAt: ev.ts,
+            status: ev.isError ? 'error' : 'done',
+          });
         }
       } else if (ev.phase === 'end') {
         st.lastTs = ev.ts;
@@ -362,9 +405,22 @@ export class RadarStateStore {
               started.feedItem.durationMs = Math.max(started.feedItem.durationMs ?? 0, dur);
               if (ev.isError) started.feedItem.isError = true;
             }
+            if (started.pulseBucket) {
+              started.pulseBucket.durationMs = Math.max(started.pulseBucket.durationMs ?? 0, dur);
+              if (ev.isError) started.pulseBucket.isError = true;
+            }
+            const recordedSub = recentSubagentsMap.get(ev.callId);
+            if (recordedSub && ev.isError) {
+              recordedSub.durationMs = dur;
+              recordedSub.status = 'error';
+            }
           }
           inFlight.delete(ev.callId);
-          orbitingMap.delete(ev.callId);
+          // Subagent launches (invoke_subagent, swarm:add) return immediately while the worker
+          // continues running asynchronously until Stop (fullyIdle !== false) or error.
+          if (!started?.event.isSubagent || ev.isError) {
+            orbitingMap.delete(ev.callId);
+          }
         } else if (ev.station === 'model') {
           for (const [key, started] of inFlight.entries()) {
             if (key.startsWith('model_')) {
@@ -375,6 +431,9 @@ export class RadarStateStore {
                 st.lastDurationMs = dur;
                 if (started.feedItem) {
                   started.feedItem.durationMs = dur;
+                }
+                if (started.pulseBucket) {
+                  started.pulseBucket.durationMs = dur;
                 }
               }
               inFlight.delete(key);
@@ -398,8 +457,18 @@ export class RadarStateStore {
 
       if (ev.hookEvent === 'Stop') {
         inFlight.clear();
-        orbitingMap.clear();
         backgroundBusy = ev.fullyIdle === false;
+        // Only finalize orbiting background subagents when the session becomes fully idle (or errors)
+        if (!backgroundBusy || ev.isError) {
+          for (const [callId, orbit] of orbitingMap.entries()) {
+            const rec = recentSubagentsMap.get(callId);
+            if (rec && rec.status === 'running') {
+              rec.durationMs = Math.max(1, ev.ts - orbit.startedAt);
+              rec.status = ev.isError ? 'error' : 'done';
+            }
+          }
+          orbitingMap.clear();
+        }
         if (!ev.isError && ev.terminationReason === 'NO_TOOL_CALL') {
           lastCompletionTs = ev.ts;
         }
@@ -422,9 +491,13 @@ export class RadarStateStore {
     }
 
     const orbitingSubagents: SubagentOrbitItem[] = [];
+    const activeCallIds = new Set(activeCalls.map((c) => c.callId));
     for (const orbit of orbitingMap.values()) {
       if (now - orbit.startedAt <= STALE_SUBAGENT_MS) {
         orbitingSubagents.push(orbit);
+        if (!activeCallIds.has(orbit.callId)) {
+          stations[orbit.station].activeCount++;
+        }
       }
     }
 
@@ -434,6 +507,8 @@ export class RadarStateStore {
       status = 'thinking';
     } else if (activeCalls.length > 0) {
       status = 'running_tools';
+    } else if (orbitingSubagents.length > 0) {
+      status = 'background_busy';
     } else if (backgroundBusy) {
       status = 'background_busy';
       stations.shell.activeCount = Math.max(stations.shell.activeCount, 1);
@@ -449,6 +524,18 @@ export class RadarStateStore {
           : latestModel,
     };
 
+    const recentSubagents = Array.from(recentSubagentsMap.values())
+      .map((sub) => {
+        if (sub.status === 'running' && now - sub.startedAt > STALE_SUBAGENT_MS) {
+          return { ...sub, status: 'done' as const };
+        }
+        return sub;
+      })
+      .slice(-10)
+      .reverse();
+
+    const cleanPulses: ReplayPulseFrame[] = pulseBuckets.map(({ stepKey: _sk, ...rest }) => rest);
+
     return {
       serverTime: now,
       activeConversationId,
@@ -461,9 +548,11 @@ export class RadarStateStore {
       stations,
       activeCalls,
       orbitingSubagents,
+      recentSubagents,
       trail,
       recentFeed: recentFeed.slice(-14).reverse(),
-      latestPulses: pulseBuckets.slice(-12).map(({ stepKey: _sk, ...rest }) => rest),
+      timeline: cleanPulses.slice(-160),
+      latestPulses: cleanPulses.slice(-12),
     };
   }
 
@@ -721,6 +810,8 @@ export class RadarStateStore {
                     station: classified.station,
                     phase: 'instant',
                     label: classified.label,
+                    isSubagent: classified.isSubagent,
+                    subagentType: classified.subagentType,
                     stepIdx: stepIndex,
                     modelName: model,
                   });

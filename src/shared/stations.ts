@@ -101,6 +101,25 @@ export const STATION_IDS: readonly StationId[] = STATIONS.map((s) => s.id);
 
 export type RadarEventPhase = 'start' | 'end' | 'instant';
 
+export type SubagentKind =
+  | 'research'
+  | 'browser'
+  | 'self'
+  | 'image-generator'
+  | 'workflow'
+  | 'swarm'
+  | 'custom';
+
+export const SUBAGENT_COLORS: Record<SubagentKind, string> = {
+  research: '#06b6d4',
+  browser: '#ec4899',
+  self: '#8b5cf6',
+  'image-generator': '#10b981',
+  workflow: '#f59e0b',
+  swarm: '#eab308',
+  custom: '#f97316',
+};
+
 export interface RadarEvent {
   seq?: number;
   ts: number;
@@ -116,6 +135,7 @@ export interface RadarEvent {
   modelName?: string;
   isError?: boolean;
   isSubagent?: boolean;
+  subagentType?: SubagentKind;
   fullyIdle?: boolean;
   terminationReason?: string;
   transcriptPath?: string;
@@ -160,7 +180,27 @@ export interface ActiveCallItem {
 export interface SubagentOrbitItem {
   callId: string;
   role: string;
+  subagentType: SubagentKind;
+  station: 'agents' | 'browser';
   startedAt: number;
+  durationMs?: number;
+  status?: 'running' | 'done' | 'error';
+}
+
+export interface ReplayPulseFrame {
+  id: string;
+  ts: number;
+  from: StationId | 'hub';
+  to: StationId | 'hub';
+  station: StationId;
+  label: string;
+  toolName?: string;
+  hookEvent?: string;
+  stepIdx?: number;
+  durationMs?: number;
+  multiplier: number;
+  isError: boolean;
+  subagentType?: SubagentKind;
 }
 
 export interface ActivitySubItem {
@@ -209,8 +249,10 @@ export interface RadarStateSnapshot {
   stations: Record<StationId, StationState>;
   activeCalls: ActiveCallItem[];
   orbitingSubagents: SubagentOrbitItem[];
+  recentSubagents?: SubagentOrbitItem[];
   trail: StationId[];
   recentFeed: ActivityFeedItem[];
+  timeline?: ReplayPulseFrame[];
   latestPulses: Array<{
     id: string;
     ts: number;

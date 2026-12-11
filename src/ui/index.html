@@ -17,6 +17,7 @@
           </span>
         </div>
         <div class="controls">
+          <button id="btn-replay" class="ctrl-btn" title="Replay recorded session pulses at 4× speed">Replay 4×</button>
           <button id="btn-sweep" class="ctrl-btn is-active" title="Toggle radar sweep animation">Sweep</button>
           <button id="btn-budget" class="ctrl-btn" title="Toggle context ring scale">200k</button>
           <button id="btn-lang" class="ctrl-btn" title="Switch language (EN/PT)">EN</button>
@@ -28,6 +29,22 @@
         <select id="session-select" class="session-select" aria-label="Active session">
           <option value="">Auto (Latest Session)</option>
         </select>
+      </div>
+
+      <div id="replay-bar" class="replay-bar" style="display: none">
+        <button id="btn-replay-toggle" class="ctrl-btn replay-btn-icon" title="Pause / Resume replay">⏸</button>
+        <button id="btn-replay-speed" class="ctrl-btn" title="Cycle replay speed (2× / 4× / 8×)">4×</button>
+        <input
+          id="replay-scrub"
+          class="replay-scrub"
+          type="range"
+          min="0"
+          max="0"
+          value="0"
+          aria-label="Session replay timeline"
+        />
+        <span id="replay-counter" class="replay-counter">0 / 0</span>
+        <button id="btn-replay-live" class="ctrl-btn is-live-btn" title="Exit replay and return to Live">Live</button>
       </div>
 
       <section class="radar-card">
@@ -75,6 +92,7 @@
           <!-- Central hub + context saturation ring (click to ping!) -->
           <g id="layer-hub" class="hub-interactive"></g>
         </svg>
+        <div id="active-satellites-bar" class="satellites-bar" style="display: none"></div>
       </section>
 
       <div id="compact-banner" class="compact-banner" style="display: none">
@@ -107,6 +125,10 @@
             <span id="insp-lbl-errors" class="metric-label">Errors</span>
             <span id="insp-val-errors" class="metric-val">0</span>
           </div>
+        </div>
+        <div id="insp-satellites" class="insp-satellites" style="display: none">
+          <span id="insp-sat-title" class="drawer-section-title">Subagent Satellites</span>
+          <div id="insp-sat-list" class="insp-sat-list"></div>
         </div>
       </section>
 

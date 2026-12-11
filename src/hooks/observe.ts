@@ -212,6 +212,7 @@ function main(): void {
           modelName,
           isError: hasError || undefined,
           isSubagent: classified.isSubagent,
+          subagentType: classified.subagentType,
           transcriptPath,
           workspaceName,
         });

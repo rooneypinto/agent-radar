@@ -15,12 +15,12 @@ Este documento organiza a agenda estruturada para os próximos ciclos de evoluç
 
 ## Próximas Etapas Planejadas
 
-### Etapa 1 — `v0.3.0`: Replay Temporal (`4×`) & Satélites de Subagentes
+### Etapa 1 — `v0.3.0`: Replay Temporal (`4×`) & Satélites de Subagentes (Concluída)
 **Objetivo:** Facilitar a revisão de tarefas autônomas longas (`/goal` e `/teamwork`).
-1. **Modo Replay da Sessão (`Live` / `Replay 4×`)**:
-   - Reproduzir cronologicamente em alta velocidade os pulsos gravados da conversa selecionada, com barra de progresso compacta e botão *Pause / Resume*.
-2. **Satélites Identificados em `Agents` e `Browser`**:
-   - Diferenciar visualmente por cor e tooltip o tipo/papel de cada subagente em órbita (`research`, `browser`, `self`, `image-generator` e workers de swarm) e mostrar há quantos segundos cada subagente está rodando.
+- [x] **Modo Replay da Sessão (`Live` / `Replay 4×`)**:
+  - Reproduzir cronologicamente em alta velocidade (`2×` / `4×` / `8×`) os pulsos gravados da conversa selecionada, com scrubber interativo de linha do tempo, botão *Pause / Resume* e retorno imediato ao `Live` (`Esc`).
+- [x] **Satélites Identificados em `Agents` e `Browser`**:
+  - Diferenciar visualmente por cor, pílula ativa e tooltip o tipo/papel de cada subagente em órbita (`research`, `browser`, `self`, `image-generator`, `workflow` e workers de `swarm`) nas estações `Agents` e `Browser`, exibindo o tempo decorrido em segundos e o histórico recente no Inspector da estação.
 
 ### Etapa 2 — `v0.4.0`: Acessibilidade Completa & Diagnóstico One-Click no Chat
 **Objetivo:** Polimento de usabilidade universal e integração bidirecional opcional com o chat.

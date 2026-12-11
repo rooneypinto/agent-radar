@@ -4,12 +4,17 @@ import {
   applyHostStyleVariables,
 } from '@modelcontextprotocol/ext-apps';
 import {
+  STATION_IDS,
   STATIONS,
+  SUBAGENT_COLORS,
   type ActivityFeedItem,
   type RadarPrefs,
   type RadarStateSnapshot,
+  type ReplayPulseFrame,
   type StationId,
   type StationMeta,
+  type StationState,
+  type SubagentOrbitItem,
 } from '../shared/stations.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -25,6 +30,13 @@ const I18N = {
     autoSession: 'Auto (Latest Active Session)',
     sweepOn: 'Radar',
     sweepOff: 'Paused',
+    replayBtn: 'Replay 4×',
+    replayExit: 'Live',
+    replayEmpty: 'No recorded pulses yet',
+    satellitesTitle: 'Subagent Satellites (Active & Recent)',
+    satRunning: 'orbiting',
+    satDone: 'done',
+    satErr: 'error',
     reset: 'Reset',
     input: 'Input',
     cached: 'Cached',
@@ -60,12 +72,20 @@ const I18N = {
       running_tools: 'Tracking',
       background_busy: 'Background',
       error: 'Alert',
+      replay: 'Replay',
     },
   },
   pt: {
     autoSession: 'Auto (Sessão Mais Recente)',
     sweepOn: 'Radar',
     sweepOff: 'Pausado',
+    replayBtn: 'Replay 4×',
+    replayExit: 'Ao Vivo',
+    replayEmpty: 'Sem pulsos gravados ainda',
+    satellitesTitle: 'Satélites de Subagentes (Ativos e Recentes)',
+    satRunning: 'em órbita',
+    satDone: 'concluído',
+    satErr: 'erro',
     reset: 'Limpar',
     input: 'Entrada',
     cached: 'Cache',
@@ -101,6 +121,7 @@ const I18N = {
       running_tools: 'Rastreando',
       background_busy: 'Background',
       error: 'Alerta',
+      replay: 'Replay',
     },
   },
 } as const;
@@ -244,14 +265,38 @@ function degreesBehindSweep(beamDeg: number, targetDeg: number): number {
 }
 
 class AgentRadarUI {
-  private readonly app = new App({ name: 'Agent Radar', version: '0.2.0' }, {});
+  private readonly app = new App({ name: 'Agent Radar', version: '0.3.0' }, {});
   private connected = false;
   private snapshot: RadarStateSnapshot | null = null;
+  private latestLiveSnapshot: RadarStateSnapshot | null = null;
   private prefs: RadarPrefs = { lang: 'en', tokenBudget: 200000, sweepEnabled: true };
   private userInitializedLang = false;
   private selectedConversationId = '';
   private selectedStationFilter: StationId | null = null;
   private activeDrawerItem: ActivityFeedItem | null = null;
+
+  // Session Replay State
+  private replayActive = false;
+  private replayPlaying = false;
+  private replaySpeed: 2 | 4 | 8 = 4;
+  private replayFrames: ReplayPulseFrame[] = [];
+  private replayIndex = -1;
+  private replayTimer: number | null = null;
+
+  // Persistent SVG Satellite DOM cache (preserves hover <title> tooltips across 60fps frames)
+  private satelliteDomMap = new Map<
+    string,
+    {
+      station: 'agents' | 'browser';
+      group: SVGGElement;
+      halo: SVGCircleElement;
+      dot: SVGCircleElement;
+      timerText: SVGTextElement;
+      titleEl: SVGTitleElement;
+      lastSec: number;
+    }
+  >();
+  private lastSatelliteBarSecond = -1;
 
   private seenPulseIds = new Set<string>();
   private initialSeedDone = false;
@@ -281,11 +326,20 @@ class AgentRadarUI {
 
   private readonly statusPill = document.getElementById('status-pill')!;
   private readonly statusText = document.getElementById('status-text')!;
+  private readonly btnReplay = document.getElementById('btn-replay') as HTMLButtonElement;
   private readonly btnSweep = document.getElementById('btn-sweep') as HTMLButtonElement;
   private readonly btnBudget = document.getElementById('btn-budget') as HTMLButtonElement;
   private readonly btnLang = document.getElementById('btn-lang') as HTMLButtonElement;
   private readonly btnReset = document.getElementById('btn-reset') as HTMLButtonElement;
   private readonly sessionSelect = document.getElementById('session-select') as HTMLSelectElement;
+
+  private readonly replayBar = document.getElementById('replay-bar')!;
+  private readonly btnReplayToggle = document.getElementById('btn-replay-toggle') as HTMLButtonElement;
+  private readonly btnReplaySpeed = document.getElementById('btn-replay-speed') as HTMLButtonElement;
+  private readonly replayScrub = document.getElementById('replay-scrub') as HTMLInputElement;
+  private readonly replayCounter = document.getElementById('replay-counter')!;
+  private readonly btnReplayLive = document.getElementById('btn-replay-live') as HTMLButtonElement;
+  private readonly activeSatellitesBar = document.getElementById('active-satellites-bar')!;
 
   private readonly lblInput = document.getElementById('lbl-input')!;
   private readonly lblCache = document.getElementById('lbl-cache')!;
@@ -317,6 +371,9 @@ class AgentRadarUI {
   private readonly inspValAvg = document.getElementById('insp-val-avg')!;
   private readonly inspValTotal = document.getElementById('insp-val-total')!;
   private readonly inspValErrors = document.getElementById('insp-val-errors')!;
+  private readonly inspSatellites = document.getElementById('insp-satellites')!;
+  private readonly inspSatTitle = document.getElementById('insp-sat-title')!;
+  private readonly inspSatList = document.getElementById('insp-sat-list')!;
 
   private readonly drawerBackdrop = document.getElementById('drawer-backdrop')!;
   private readonly detailDrawer = document.getElementById('detail-drawer')!;
@@ -756,6 +813,62 @@ class AgentRadarUI {
   }
 
   private bindControls(): void {
+    this.btnReplay.addEventListener('click', () => {
+      if (this.replayActive) {
+        this.stopReplay();
+      } else {
+        this.startReplay();
+      }
+    });
+
+    this.btnReplayToggle.addEventListener('click', () => {
+      if (!this.replayActive) return;
+      if (this.replayPlaying) {
+        this.pauseReplay();
+      } else if (this.replayIndex >= this.replayFrames.length - 1) {
+        this.replayPlaying = true;
+        this.stepReplayTo(0, true);
+      } else {
+        this.replayPlaying = true;
+        this.renderReplayBar();
+        this.renderChromeText();
+        this.scheduleNextReplayStep();
+      }
+    });
+
+    this.btnReplaySpeed.addEventListener('click', () => {
+      this.replaySpeed = this.replaySpeed === 4 ? 8 : this.replaySpeed === 8 ? 2 : 4;
+      this.renderReplayBar();
+      this.renderChromeText();
+      if (this.replayActive && this.replayPlaying) {
+        this.scheduleNextReplayStep();
+      }
+    });
+
+    this.replayScrub.addEventListener('input', () => {
+      if (!this.replayActive) return;
+      this.pauseReplay();
+      const idx = Number(this.replayScrub.value);
+      if (!Number.isNaN(idx)) {
+        this.stepReplayTo(idx, true);
+      }
+    });
+
+    this.btnReplayLive.addEventListener('click', () => this.stopReplay());
+
+    this.activeSatellitesBar.addEventListener('click', (ev) => {
+      const pill = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-sat-station]');
+      if (!pill) return;
+      const st = pill.getAttribute('data-sat-station') as StationId | null;
+      if (st === 'agents' || st === 'browser') {
+        this.selectedStationFilter = st;
+        this.spawnSonarRipple(st, COORDS_BY_ID[st].meta.accent, performance.now());
+        this.renderStations();
+        this.renderStationInspector();
+        this.renderFeed();
+      }
+    });
+
     this.btnSweep.addEventListener('click', async () => {
       const nextSweep = !(this.prefs.sweepEnabled !== false);
       this.prefs.sweepEnabled = nextSweep;
@@ -779,6 +892,9 @@ class AgentRadarUI {
     });
 
     this.btnReset.addEventListener('click', async () => {
+      if (this.replayActive) {
+        this.stopReplay();
+      }
       if (!this.connected) return;
       try {
         const res = await this.app.callServerTool({
@@ -797,6 +913,9 @@ class AgentRadarUI {
     });
 
     this.sessionSelect.addEventListener('change', async () => {
+      if (this.replayActive) {
+        this.stopReplay();
+      }
       this.selectedConversationId = this.sessionSelect.value;
       this.seenPulseIds.clear();
       this.initialSeedDone = false;
@@ -828,6 +947,10 @@ class AgentRadarUI {
           this.renderStations();
           this.renderStationInspector();
           this.renderFeed();
+          return;
+        }
+        if (this.replayActive) {
+          this.stopReplay();
         }
       }
     });
@@ -963,7 +1086,216 @@ class AgentRadarUI {
     }
   }
 
+  private extractReplayFrames(snap: RadarStateSnapshot | null): ReplayPulseFrame[] {
+    if (!snap) return [];
+    if (Array.isArray(snap.timeline) && snap.timeline.length > 0) {
+      return snap.timeline;
+    }
+    if (Array.isArray(snap.recentFeed) && snap.recentFeed.length > 0) {
+      return [...snap.recentFeed].reverse().map((f) => ({
+        id: f.id,
+        ts: f.ts,
+        from: f.station === 'you' ? 'you' : 'hub',
+        to: f.station === 'you' ? 'hub' : f.station,
+        station: f.station,
+        label: f.label,
+        toolName: f.toolName,
+        hookEvent: f.hookEvent,
+        stepIdx: f.stepIdx,
+        durationMs: f.durationMs,
+        multiplier: f.multiplier ?? 1,
+        isError: Boolean(f.isError),
+      }));
+    }
+    return snap.latestPulses.map((p) => ({ ...p }));
+  }
+
+  private startReplay(): void {
+    const base = this.latestLiveSnapshot ?? this.snapshot;
+    const frames = this.extractReplayFrames(base);
+    if (!base || frames.length === 0) {
+      this.triggerInteractiveRadarPing();
+      return;
+    }
+    this.clearReplayTimer();
+    this.replayActive = true;
+    this.replayPlaying = true;
+    this.replayFrames = frames;
+    this.replayIndex = -1;
+    this.flyingPulses = [];
+    this.ripples = [];
+    this.replayScrub.max = String(Math.max(0, frames.length - 1));
+    this.stepReplayTo(0, true);
+  }
+
+  private pauseReplay(): void {
+    this.replayPlaying = false;
+    this.clearReplayTimer();
+    this.renderReplayBar();
+    this.renderChromeText();
+  }
+
+  private stopReplay(): void {
+    this.clearReplayTimer();
+    this.replayActive = false;
+    this.replayPlaying = false;
+    this.replayFrames = [];
+    this.replayIndex = -1;
+    this.replayBar.style.display = 'none';
+    if (this.latestLiveSnapshot) {
+      this.snapshot = this.latestLiveSnapshot;
+    }
+    this.renderAll();
+  }
+
+  private clearReplayTimer(): void {
+    if (this.replayTimer !== null) {
+      window.clearTimeout(this.replayTimer);
+      this.replayTimer = null;
+    }
+  }
+
+  private scheduleNextReplayStep(): void {
+    this.clearReplayTimer();
+    if (!this.replayActive || !this.replayPlaying) return;
+    if (this.replayIndex >= this.replayFrames.length - 1) {
+      this.replayPlaying = false;
+      this.waves.push({
+        id: `replay_done_${performance.now()}`,
+        startedAt: performance.now(),
+        durationMs: 1250,
+        color: '#06b6d4',
+      });
+      this.renderReplayBar();
+      this.renderChromeText();
+      return;
+    }
+    const curr = this.replayFrames[this.replayIndex];
+    const next = this.replayFrames[this.replayIndex + 1];
+    const rawDelta = curr && next ? Math.max(120, next.ts - curr.ts) : 480;
+    const scaled = Math.round(rawDelta / this.replaySpeed);
+    const minGap = this.replaySpeed >= 8 ? 115 : 175;
+    const maxGap = this.replaySpeed <= 2 ? 920 : 580;
+    const delayMs = Math.max(minGap, Math.min(maxGap, scaled));
+
+    this.replayTimer = window.setTimeout(() => {
+      this.stepReplayTo(this.replayIndex + 1, true);
+    }, delayMs);
+  }
+
+  private stepReplayTo(targetIdx: number, emitPulse: boolean): void {
+    const base = this.latestLiveSnapshot ?? this.snapshot;
+    if (!base || this.replayFrames.length === 0) return;
+    const clamped = Math.max(0, Math.min(this.replayFrames.length - 1, targetIdx));
+    this.replayIndex = clamped;
+
+    // Build virtual progressive snapshot from frame 0..clamped
+    const stations = {} as Record<StationId, StationState>;
+    for (const id of STATION_IDS) {
+      stations[id] = {
+        id,
+        count: 0,
+        activeCount: 0,
+        errorCount: 0,
+        totalDurationMs: 0,
+        completedDurationCount: 0,
+        lastLabel: '',
+        lastTs: 0,
+        hasError: false,
+      };
+    }
+
+    const trail: StationId[] = [];
+    const feed: ActivityFeedItem[] = [];
+
+    for (let i = 0; i <= clamped; i++) {
+      const fr = this.replayFrames[i]!;
+      const st = stations[fr.station];
+      if (fr.station === 'you' && fr.hookEvent === 'PreInvocation') {
+        for (const id of STATION_IDS) {
+          stations[id].hasError = false;
+        }
+      }
+      st.count += fr.multiplier || 1;
+      st.lastLabel = fr.label;
+      st.lastTs = fr.ts;
+      if (fr.durationMs && fr.durationMs > 0) {
+        st.totalDurationMs += fr.durationMs;
+        st.completedDurationCount++;
+        st.lastDurationMs = fr.durationMs;
+      }
+      if (fr.isError) {
+        st.hasError = true;
+        st.errorCount++;
+      }
+      if (trail[trail.length - 1] !== fr.station) {
+        trail.push(fr.station);
+        if (trail.length > 9) trail.shift();
+      }
+      feed.push({
+        id: `rep_${fr.id}`,
+        toolName: fr.toolName,
+        hookEvent: fr.hookEvent,
+        stepIdx: fr.stepIdx,
+        modelName: base.context.model,
+        ts: fr.ts,
+        station: fr.station,
+        phase: 'instant',
+        label: fr.label,
+        durationMs: fr.durationMs,
+        isError: fr.isError,
+        multiplier: fr.multiplier,
+      });
+    }
+
+    const currentFrame = this.replayFrames[clamped]!;
+    stations[currentFrame.station].activeCount = this.replayPlaying ? 1 : 0;
+
+    this.snapshot = {
+      ...base,
+      serverTime: currentFrame.ts,
+      status: currentFrame.isError ? 'error' : this.replayPlaying ? 'running_tools' : 'idle',
+      stations,
+      activeCalls: [],
+      trail,
+      recentFeed: feed.slice(-14).reverse(),
+    };
+
+    if (emitPulse) {
+      const flightMs = this.replaySpeed >= 8 ? 440 : 650;
+      this.spawnPulse(currentFrame, performance.now(), flightMs);
+    }
+
+    this.renderAll();
+    if (this.replayPlaying) {
+      this.scheduleNextReplayStep();
+    }
+  }
+
+  private renderReplayBar(): void {
+    if (!this.replayActive) {
+      this.replayBar.style.display = 'none';
+      return;
+    }
+    const t = I18N[this.prefs.lang];
+    this.replayBar.style.display = 'flex';
+    const atEnd = !this.replayPlaying && this.replayIndex >= this.replayFrames.length - 1;
+    this.btnReplayToggle.textContent = this.replayPlaying ? '⏸' : atEnd ? '↺' : '▶';
+    this.btnReplaySpeed.textContent = `${this.replaySpeed}×`;
+    this.replayScrub.max = String(Math.max(0, this.replayFrames.length - 1));
+    this.replayScrub.value = String(Math.max(0, this.replayIndex));
+    this.replayCounter.textContent = `${Math.max(0, this.replayIndex + 1)} / ${this.replayFrames.length}`;
+    this.btnReplayLive.textContent = t.replayExit;
+  }
+
   private applySnapshot(snap: RadarStateSnapshot): void {
+    this.latestLiveSnapshot = snap;
+
+    // While replaying history, keep live telemetry buffered silently without overwriting replay state
+    if (this.replayActive) {
+      return;
+    }
+
     const prevConvId = this.snapshot?.activeConversationId;
     if (prevConvId && prevConvId !== snap.activeConversationId) {
       this.seenPulseIds.clear();
@@ -1027,6 +1359,7 @@ class AgentRadarUI {
   private spawnPulse(
     p: RadarStateSnapshot['latestPulses'][number],
     startAtPerf: number,
+    durationMs = 840,
   ): void {
     const fromPos = p.from === 'hub' ? { x: 0, y: 0 } : COORDS_BY_ID[p.from];
     const toPos = p.to === 'hub' ? { x: 0, y: 0 } : COORDS_BY_ID[p.to];
@@ -1050,7 +1383,7 @@ class AgentRadarUI {
       color,
       multiplier: p.multiplier,
       startedAt: startAtPerf,
-      durationMs: 840,
+      durationMs,
     });
   }
 
@@ -1076,9 +1409,11 @@ class AgentRadarUI {
 
   private renderAll(): void {
     this.renderChromeText();
+    this.renderReplayBar();
     this.renderSessionsDropdown();
     this.renderHubAndMetrics();
     this.renderStations();
+    this.renderActiveSatellitesBar(Date.now());
     this.renderStationInspector();
     this.renderTrail();
     this.renderFeed();
@@ -1095,14 +1430,22 @@ class AgentRadarUI {
     this.btnSweep.textContent = sweepOn ? t.sweepOn : t.sweepOff;
     this.btnSweep.classList.toggle('is-active', sweepOn);
 
+    this.btnReplay.textContent = this.replayActive ? `● ${this.replaySpeed}×` : t.replayBtn;
+    this.btnReplay.classList.toggle('is-replay', this.replayActive);
+
     this.btnLang.textContent = this.prefs.lang.toUpperCase();
     this.btnBudget.textContent = this.prefs.tokenBudget === 1000000 ? '1M' : '200k';
     this.btnReset.textContent = t.reset;
     this.layerHub.setAttribute('title', t.hubHint);
 
-    const statusKey = this.snapshot?.status ?? 'idle';
-    this.statusPill.setAttribute('data-status', statusKey);
-    this.statusText.textContent = t.status[statusKey];
+    if (this.replayActive) {
+      this.statusPill.setAttribute('data-status', 'replay');
+      this.statusText.textContent = `${t.status.replay} ${this.replaySpeed}×`;
+    } else {
+      const statusKey = this.snapshot?.status ?? 'idle';
+      this.statusPill.setAttribute('data-status', statusKey);
+      this.statusText.textContent = t.status[statusKey];
+    }
 
     this.lblInput.textContent = t.input;
     this.lblCache.textContent = t.cached;
@@ -1208,6 +1551,88 @@ class AgentRadarUI {
     this.inspValTotal.textContent = totalMs > 0 ? formatDuration(totalMs) : '—';
     this.inspValErrors.textContent = String(errors);
     this.inspValErrors.style.color = errors > 0 ? 'var(--accent-err)' : 'var(--text-primary)';
+
+    // Render identified subagent satellites roster when inspecting Agents or Browser
+    if (this.selectedStationFilter === 'agents' || this.selectedStationFilter === 'browser') {
+      const t = I18N[this.prefs.lang];
+      const targetSt = this.selectedStationFilter;
+      const nowEpoch = Date.now();
+      const activeList = (this.snapshot?.orbitingSubagents ?? []).filter(
+        (s) => (s.station ?? 'agents') === targetSt,
+      );
+      const recentList = (this.snapshot?.recentSubagents ?? []).filter(
+        (s) => (s.station ?? 'agents') === targetSt,
+      );
+      const mergedMap = new Map<string, SubagentOrbitItem>();
+      for (const item of activeList) {
+        mergedMap.set(item.callId, { ...item, status: 'running' });
+      }
+      for (const item of recentList) {
+        if (!mergedMap.has(item.callId)) {
+          mergedMap.set(item.callId, item);
+        }
+      }
+      const satellites = Array.from(mergedMap.values()).slice(0, 6);
+      if (satellites.length > 0) {
+        this.inspSatellites.style.display = 'flex';
+        this.inspSatTitle.textContent = t.satellitesTitle;
+        this.inspSatList.innerHTML = satellites
+          .map((sat) => {
+            const kind = sat.subagentType ?? (targetSt === 'browser' ? 'browser' : 'custom');
+            const color = SUBAGENT_COLORS[kind] ?? '#f97316';
+            const safeRole = sat.role
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;');
+            const isRunning = sat.status === 'running' || activeList.some((a) => a.callId === sat.callId);
+            const elapsedStr = isRunning
+              ? `${t.satRunning} · ${Math.max(0, Math.round((nowEpoch - sat.startedAt) / 1000))}s`
+              : sat.status === 'error'
+                ? `${t.satErr}${sat.durationMs ? ` · ${formatDuration(sat.durationMs)}` : ''}`
+                : `${t.satDone}${sat.durationMs ? ` · ${formatDuration(sat.durationMs)}` : ''}`;
+            return `<div class="insp-sat-row">
+              <div class="insp-sat-left">
+                <span class="sat-dot" style="background:${color};box-shadow:0 0 6px ${color}"></span>
+                <span class="sat-kind" style="color:${color}">${kind}</span>
+                <span class="sat-role">${safeRole}</span>
+              </div>
+              <span class="sat-time">${elapsedStr}</span>
+            </div>`;
+          })
+          .join('');
+      } else {
+        this.inspSatellites.style.display = 'none';
+      }
+    } else {
+      this.inspSatellites.style.display = 'none';
+    }
+  }
+
+  private renderActiveSatellitesBar(nowEpoch: number): void {
+    const orbits = this.snapshot?.orbitingSubagents ?? [];
+    if (orbits.length === 0 || this.replayActive) {
+      this.activeSatellitesBar.style.display = 'none';
+      return;
+    }
+    this.activeSatellitesBar.style.display = 'flex';
+    this.activeSatellitesBar.innerHTML = orbits
+      .map((sat) => {
+        const station = sat.station ?? 'agents';
+        const kind = sat.subagentType ?? (station === 'browser' ? 'browser' : 'custom');
+        const color = SUBAGENT_COLORS[kind] ?? '#f97316';
+        const secs = Math.max(0, Math.round((nowEpoch - sat.startedAt) / 1000));
+        const safeRole = sat.role
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        return `<span class="sat-pill" data-sat-station="${station}" title="[${kind}] ${safeRole} (${secs}s)">
+          <span class="sat-dot" style="background:${color};box-shadow:0 0 6px ${color}"></span>
+          <span class="sat-kind" style="color:${color}">${kind}</span>
+          <span class="sat-role">${safeRole}</span>
+          <span class="sat-time">${secs}s</span>
+        </span>`;
+      })
+      .join('');
   }
 
   private renderStations(): void {
@@ -1429,27 +1854,105 @@ class AgentRadarUI {
       }
     }
 
-    // 5. Orbit active subagent dots around the Agents station
-    const agentsRefs = this.stationNodes.get('agents');
-    if (agentsRefs) {
-      const orbits = this.snapshot?.orbitingSubagents ?? [];
-      agentsRefs.orbitsGroup.innerHTML = '';
-      for (let i = 0; i < orbits.length; i++) {
-        const speed = 1.9 + (i % 3) * 0.35;
-        const phase = (i * (Math.PI * 2)) / Math.max(1, orbits.length);
+    // 5. Orbit identified subagent satellites around Agents and Browser stations (with live runtime & tooltip)
+    const nowEpoch = Date.now();
+    const allOrbits = this.replayActive ? [] : (this.snapshot?.orbitingSubagents ?? []);
+    const activeOrbitKeys = new Set<string>();
+
+    const orbitsByStation: Record<'agents' | 'browser', SubagentOrbitItem[]> = {
+      agents: [],
+      browser: [],
+    };
+    for (const orb of allOrbits) {
+      const targetSt: 'agents' | 'browser' = orb.station === 'browser' ? 'browser' : 'agents';
+      orbitsByStation[targetSt].push(orb);
+    }
+
+    for (const targetSt of ['agents', 'browser'] as const) {
+      const stRefs = this.stationNodes.get(targetSt);
+      if (!stRefs) continue;
+      const list = orbitsByStation[targetSt];
+      for (let i = 0; i < list.length; i++) {
+        const orb = list[i]!;
+        const key = `${targetSt}:${orb.callId}`;
+        activeOrbitKeys.add(key);
+        const kind = orb.subagentType ?? (targetSt === 'browser' ? 'browser' : 'custom');
+        const color = SUBAGENT_COLORS[kind] ?? '#f97316';
+        const elapsedSec = Math.max(0, Math.round((nowEpoch - orb.startedAt) / 1000));
+
+        let dom = this.satelliteDomMap.get(key);
+        if (!dom) {
+          const group = svgEl('g', { class: 'satellite-node' });
+          const titleEl = svgEl('title');
+          const halo = svgEl('circle', {
+            cx: 0,
+            cy: 0,
+            r: 6.2,
+            fill: color,
+            opacity: 0.25,
+            filter: 'url(#glow-soft)',
+          });
+          const dot = svgEl('circle', {
+            cx: 0,
+            cy: 0,
+            r: 3.7,
+            fill: color,
+            stroke: '#ffffff',
+            'stroke-width': 0.9,
+          });
+          const timerText = svgEl('text', {
+            class: 'satellite-timer-text',
+            x: 6,
+            y: 2.5,
+          });
+          group.appendChild(titleEl);
+          group.appendChild(halo);
+          group.appendChild(dot);
+          group.appendChild(timerText);
+          stRefs.orbitsGroup.appendChild(group);
+          dom = {
+            station: targetSt,
+            group,
+            halo,
+            dot,
+            timerText,
+            titleEl,
+            lastSec: -1,
+          };
+          this.satelliteDomMap.set(key, dom);
+        }
+
+        const speed = 1.65 + (i % 3) * 0.32;
+        const phase = (i * (Math.PI * 2)) / Math.max(1, list.length);
         const theta = (nowPerf / 1000) * speed + phase;
-        const orbitR = NODE_RADIUS + 8.5;
+        const orbitR = NODE_RADIUS + 9.5 + (i >= 3 ? 6 : 0);
         const ox = Math.cos(theta) * orbitR;
         const oy = Math.sin(theta) * orbitR;
-        agentsRefs.orbitsGroup.appendChild(
-          svgEl('circle', {
-            cx: ox.toFixed(1),
-            cy: oy.toFixed(1),
-            r: 3.4,
-            fill: '#f97316',
-            filter: 'url(#glow-soft)',
-          }),
-        );
+        dom.group.setAttribute('transform', `translate(${ox.toFixed(1)}, ${oy.toFixed(1)})`);
+
+        if (dom.lastSec !== elapsedSec) {
+          dom.lastSec = elapsedSec;
+          dom.timerText.textContent = `${elapsedSec}s`;
+          dom.titleEl.textContent = `[${kind}] ${orb.role} · ${elapsedSec}s`;
+        }
+      }
+    }
+
+    // Remove DOM nodes for satellites that finished orbiting
+    for (const [key, dom] of this.satelliteDomMap.entries()) {
+      if (!activeOrbitKeys.has(key)) {
+        dom.group.remove();
+        this.satelliteDomMap.delete(key);
+      }
+    }
+
+    // Tick active satellite timer bar & open station inspector once per second while satellites orbit
+    const currEpochSec = Math.floor(nowEpoch / 1000);
+    if (allOrbits.length > 0 && currEpochSec !== this.lastSatelliteBarSecond) {
+      this.lastSatelliteBarSecond = currEpochSec;
+      this.renderActiveSatellitesBar(nowEpoch);
+      if (this.selectedStationFilter === 'agents' || this.selectedStationFilter === 'browser') {
+        this.renderStationInspector();
       }
     }
 
