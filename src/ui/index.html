@@ -17,6 +17,7 @@
           </span>
         </div>
         <div class="controls">
+          <button id="btn-sweep" class="ctrl-btn is-active" title="Toggle radar sweep animation">Sweep</button>
           <button id="btn-budget" class="ctrl-btn" title="Toggle context ring scale">200k</button>
           <button id="btn-lang" class="ctrl-btn" title="Switch language (EN/PT)">EN</button>
           <button id="btn-reset" class="ctrl-btn" title="Clear current session map">Reset</button>
@@ -55,20 +56,24 @@
             </filter>
           </defs>
 
-          <!-- Background radar rings -->
+          <!-- Background radar rings & azimuth dial -->
           <g id="layer-grid"></g>
+          <!-- Rotating azimuthal radar sweep cone -->
+          <g id="layer-sweep"></g>
           <!-- Route trail connecting visited stations -->
           <g id="layer-trail"></g>
           <!-- Spokes from center hub to 10 stations -->
           <g id="layer-spokes"></g>
           <!-- Expanding completion wave rings -->
           <g id="layer-waves"></g>
+          <!-- Target-lock sonar ripples at stations -->
+          <g id="layer-ripples"></g>
           <!-- Animated directional pulses -->
           <g id="layer-pulses"></g>
           <!-- 10 peripheral stations + orbiting subagents -->
           <g id="layer-stations"></g>
-          <!-- Central hub + context saturation ring -->
-          <g id="layer-hub"></g>
+          <!-- Central hub + context saturation ring (click to ping!) -->
+          <g id="layer-hub" class="hub-interactive"></g>
         </svg>
       </section>
 

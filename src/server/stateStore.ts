@@ -31,13 +31,23 @@ export class RadarStateStore {
   private readonly dataDir: string;
   private readonly transcriptCache = new Map<string, TranscriptCacheEntry>();
 
+  private readonly fallbackDataDirs: string[];
+
   constructor(dataDir?: string) {
     const cleanArg = dataDir?.trim();
     const cleanEnv = process.env.PLUGIN_DATA?.trim();
+    const defaultAgyDir = path.join(os.homedir(), '.gemini', 'antigravity', 'plugin_data', 'agent-radar');
     this.dataDir =
       (cleanArg && !cleanArg.includes('${') ? cleanArg : '') ||
       (cleanEnv && !cleanEnv.includes('${') ? cleanEnv : '') ||
-      path.join(os.homedir(), '.gemini', 'antigravity', 'plugin-data', 'agent-radar');
+      defaultAgyDir;
+
+    // Also inspect sibling Antigravity surface plugin_data directories if primary is empty
+    this.fallbackDataDirs = [
+      this.dataDir,
+      defaultAgyDir,
+      path.join(os.homedir(), '.gemini', 'codenotch-bridge', 'plugin_data', 'agent-radar'),
+    ].filter((dir, idx, arr) => arr.indexOf(dir) === idx);
   }
 
   public getDataDir(): string {
@@ -52,12 +62,13 @@ export class RadarStateStore {
         return {
           lang: raw.lang === 'pt' ? 'pt' : 'en',
           tokenBudget: raw.tokenBudget === 1000000 ? 1000000 : 200000,
+          sweepEnabled: raw.sweepEnabled !== false,
         };
       }
     } catch {
       // Fall back to defaults
     }
-    return { lang: 'en', tokenBudget: 200000 };
+    return { lang: 'en', tokenBudget: 200000, sweepEnabled: true };
   }
 
   public savePrefs(partial: Partial<RadarPrefs>): RadarPrefs {
@@ -70,6 +81,10 @@ export class RadarStateStore {
           : partial.tokenBudget === 200000
             ? 200000
             : current.tokenBudget,
+      sweepEnabled:
+        typeof partial.sweepEnabled === 'boolean'
+          ? partial.sweepEnabled
+          : current.sweepEnabled !== false,
     };
     fs.mkdirSync(this.dataDir, { recursive: true });
     fs.writeFileSync(path.join(this.dataDir, 'prefs.json'), JSON.stringify(updated, null, 2), 'utf8');
@@ -92,11 +107,12 @@ export class RadarStateStore {
   }
 
   public listSessions(): SessionSummary[] {
-    const eventsDir = path.join(this.dataDir, 'events');
-    const summaries: SessionSummary[] = [];
+    const summariesByConv = new Map<string, SessionSummary>();
 
-    try {
-      if (fs.existsSync(eventsDir)) {
+    for (const baseDir of this.fallbackDataDirs) {
+      const eventsDir = path.join(baseDir, 'events');
+      try {
+        if (!fs.existsSync(eventsDir)) continue;
         const files = fs.readdirSync(eventsDir).filter((f) => f.endsWith('.jsonl'));
         for (const file of files) {
           const fullPath = path.join(eventsDir, file);
@@ -106,21 +122,27 @@ export class RadarStateStore {
             if (!content) continue;
             const lines = content.split('\n');
             const lastEvent = JSON.parse(lines[lines.length - 1]!) as RadarEvent;
-            summaries.push({
-              conversationId: convId,
-              workspaceName: lastEvent.workspaceName || 'workspace',
-              modelName: lastEvent.modelName || 'auto',
-              lastActiveTs: lastEvent.ts || fs.statSync(fullPath).mtimeMs,
-              eventCount: lines.length,
-            });
+            const ts = lastEvent.ts || fs.statSync(fullPath).mtimeMs;
+            const existing = summariesByConv.get(convId);
+            if (!existing || ts > existing.lastActiveTs) {
+              summariesByConv.set(convId, {
+                conversationId: convId,
+                workspaceName: lastEvent.workspaceName || 'workspace',
+                modelName: lastEvent.modelName || 'auto',
+                lastActiveTs: ts,
+                eventCount: lines.length,
+              });
+            }
           } catch {
             // Skip malformed file
           }
         }
+      } catch {
+        // Ignore directory read failure
       }
-    } catch {
-      // Ignore directory read failure
     }
+
+    const summaries = Array.from(summariesByConv.values());
 
     // If no hook events exist yet (e.g., plugin just installed mid-conversation),
     // discover the most recent local brain transcript so the UI renders live data immediately!
@@ -145,15 +167,27 @@ export class RadarStateStore {
     if (requestedId && requestedId.trim()) {
       return requestedId.trim().replace(/[^a-zA-Z0-9_-]/g, '');
     }
-    const latestMetaPath = path.join(this.dataDir, 'latest_session.json');
-    try {
-      if (fs.existsSync(latestMetaPath)) {
-        const meta = JSON.parse(fs.readFileSync(latestMetaPath, 'utf8')) as { conversationId?: string };
-        if (meta.conversationId) return meta.conversationId;
+    let bestId = '';
+    let bestTs = 0;
+    for (const baseDir of this.fallbackDataDirs) {
+      const latestMetaPath = path.join(baseDir, 'latest_session.json');
+      try {
+        if (fs.existsSync(latestMetaPath)) {
+          const meta = JSON.parse(fs.readFileSync(latestMetaPath, 'utf8')) as {
+            conversationId?: string;
+            ts?: number;
+          };
+          const ts = meta.ts ?? 0;
+          if (meta.conversationId && ts >= bestTs) {
+            bestId = meta.conversationId;
+            bestTs = ts;
+          }
+        }
+      } catch {
+        // Ignore
       }
-    } catch {
-      // Fall through
     }
+    if (bestId) return bestId;
     const sessions = this.listSessions();
     return sessions[0]?.conversationId ?? 'waiting';
   }
@@ -252,6 +286,7 @@ export class RadarStateStore {
           (prevPulse.stepKey === stepKey || Math.abs(ev.ts - prevPulse.ts) <= 300)
         ) {
           prevPulse.multiplier++;
+          prevPulse.id = `p_${i}_${ev.ts}_m${prevPulse.multiplier}`;
           prevPulse.ts = ev.ts;
           prevPulse.label = ev.label;
           const prevFeed = recentFeed[recentFeed.length - 1];
@@ -409,24 +444,27 @@ export class RadarStateStore {
   private readSessionEvents(conversationId: string): RadarEvent[] {
     if (!conversationId || conversationId === 'waiting') return [];
     const safeId = conversationId.replace(/[^a-zA-Z0-9_-]/g, '');
-    const filePath = path.join(this.dataDir, 'events', `${safeId}.jsonl`);
-    try {
-      if (!fs.existsSync(filePath)) return [];
-      const raw = fs.readFileSync(filePath, 'utf8').trim();
-      if (!raw) return [];
-      const out: RadarEvent[] = [];
-      for (const line of raw.split('\n')) {
-        if (!line.trim()) continue;
-        try {
-          out.push(JSON.parse(line) as RadarEvent);
-        } catch {
-          // Skip partial line
+    for (const baseDir of this.fallbackDataDirs) {
+      const filePath = path.join(baseDir, 'events', `${safeId}.jsonl`);
+      try {
+        if (!fs.existsSync(filePath)) continue;
+        const raw = fs.readFileSync(filePath, 'utf8').trim();
+        if (!raw) continue;
+        const out: RadarEvent[] = [];
+        for (const line of raw.split('\n')) {
+          if (!line.trim()) continue;
+          try {
+            out.push(JSON.parse(line) as RadarEvent);
+          } catch {
+            // Skip partial line
+          }
         }
+        if (out.length > 0) return out;
+      } catch {
+        // Continue checking fallback dirs
       }
-      return out;
-    } catch {
-      return [];
     }
+    return [];
   }
 
   private findTranscriptPath(conversationId: string, events: RadarEvent[]): string | null {

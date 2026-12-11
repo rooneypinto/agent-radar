@@ -10,7 +10,7 @@ const KEEP_LINES_ON_ROTATE = 600;
 function resolveDataDir(): string {
   const fromEnv = process.env.PLUGIN_DATA?.trim();
   if (fromEnv && !fromEnv.includes('${')) return fromEnv;
-  return path.join(os.homedir(), '.gemini', 'antigravity', 'plugin-data', 'agent-radar');
+  return path.join(os.homedir(), '.gemini', 'antigravity', 'plugin_data', 'agent-radar');
 }
 
 function readStdin(): string {
