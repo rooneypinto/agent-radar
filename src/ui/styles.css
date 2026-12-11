@@ -164,6 +164,161 @@ body {
   border-color: rgba(16, 185, 129, 0.42);
 }
 
+.ctrl-btn.is-replay {
+  color: #06b6d4;
+  border-color: rgba(6, 182, 212, 0.55);
+  background: rgba(6, 182, 212, 0.12);
+}
+
+.ctrl-btn.is-live-btn {
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.48);
+  font-weight: 700;
+}
+
+.status-pill[data-status='replay'] .status-dot {
+  background: #06b6d4;
+  box-shadow: 0 0 8px #06b6d4;
+  animation: blink 0.85s infinite ease-in-out;
+}
+
+/* Session Replay Transport Bar */
+.replay-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+}
+
+.replay-btn-icon {
+  min-width: 26px;
+  text-align: center;
+  padding: 3px 6px;
+}
+
+.replay-scrub {
+  flex: 1;
+  min-width: 60px;
+  height: 4px;
+  accent-color: #06b6d4;
+  cursor: pointer;
+}
+
+.replay-counter {
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+}
+
+/* Active Orbiting Subagent Satellites Strip */
+.satellites-bar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 6px 2px;
+  border-top: 1px solid var(--border-secondary);
+}
+
+.sat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  font-size: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sat-pill:hover {
+  background: var(--bg-tertiary);
+}
+
+.sat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sat-kind {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
+.sat-role {
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sat-time {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.insp-satellites {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-secondary);
+}
+
+.insp-sat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.insp-sat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-secondary);
+  font-size: 10.5px;
+}
+
+.insp-sat-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.satellite-node {
+  cursor: pointer;
+}
+
+.satellite-timer-text {
+  font-size: 7.5px;
+  font-weight: 700;
+  fill: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  pointer-events: none;
+}
+
 .hub-interactive {
   cursor: pointer;
 }

@@ -3,7 +3,7 @@
 This file preserves complete architectural and operational context across Antigravity sessions (and after `/compact`) so future turns can resume work immediately without re-deriving design decisions.
 
 ## 1. Project Identity & Repository
-- **Plugin Name**: `agent-radar` (**Agent Radar**, current version `0.2.1`)
+- **Plugin Name**: `agent-radar` (**Agent Radar**, current version `0.3.0`)
 - **GitHub Repository**: `https://github.com/rooneypinto/agent-radar` (currently **Private** until `v1.0.0` public launch)
 - **Showcase Website**: `docs/index.html` (GitHub Pages ready for `https://rooneypinto.github.io/agent-radar/`)
 - **Local Install Target**: `~/.gemini/config/plugins/agent-radar/` (deployed via `npm run install:plugin`)
@@ -29,7 +29,7 @@ This file preserves complete architectural and operational context across Antigr
    - Ready workflow template is at `.github/ci.workflow.yml` (kept outside `.github/workflows/` until `gh auth refresh -h github.com -s workflow` is authorized on the local `gh` OAuth token).
 
 ## 3. Next Scheduled Roadmap Milestones (see `ROADMAP.md`)
-- **Stage 1 (`v0.3.0`)**: Session Replay mode (`4×` timeline playback for `/goal` runs) + distinct subagent role satellites around `Agents` & `Browser`.
-- **Stage 2 (`v0.4.0`)**: `prefers-reduced-motion` + full keyboard navigation (`Tab`/`Enter`) + optional `app.updateModelContext()` session diagnostics pill.
+- **Stage 1 (`v0.3.0`) — DONE**: Session Replay mode (`2×`/`4×`/`8×` timeline playback + scrubber for `/goal` runs) + identified subagent role satellites (`research`, `browser`, `self`, `image-generator`, `workflow`, `swarm`) orbiting `Agents` & `Browser` across async `fullyIdle: false` turns.
+- **Stage 2 (`v0.4.0`) — NEXT**: `prefers-reduced-motion` + full keyboard navigation (`Tab`/`Enter`) + optional `app.updateModelContext()` session diagnostics pill.
 - **Stage 3 (`v0.5.0`)**: Windows `.cmd` / cross-platform wrappers + `npx github:rooneypinto/agent-radar install` 1-line CLI.
 - **Stage 4 (`v1.0.0`)**: Switch repo to Public, enable GitHub Pages (`main` / `/docs`), cut `v1.0.0` release, and submit to Antigravity Marketplace.

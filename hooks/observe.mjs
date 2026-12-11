@@ -217,17 +217,20 @@ function classifyToolCall(rawToolName, rawArgs) {
   if (lower === "invoke_subagent") {
     const typeName = typeof args.TypeName === "string" ? args.TypeName.trim().toLowerCase() : "subagent";
     const role = typeof args.Role === "string" && args.Role.trim() ? sanitizeIdentifier(args.Role, typeName) : sanitizeIdentifier(typeName);
+    const subagentType = typeName === "research" || typeName === "browser" || typeName === "self" || typeName === "image-generator" ? typeName : "custom";
     if (typeName === "browser") {
       return {
         station: "browser",
         label: `browser:${role}`,
-        isSubagent: true
+        isSubagent: true,
+        subagentType: "browser"
       };
     }
     return {
       station: "agents",
       label: role,
-      isSubagent: true
+      isSubagent: true,
+      subagentType
     };
   }
   if (lower === "define_subagent") {
@@ -252,15 +255,18 @@ function classifyToolCall(rawToolName, rawArgs) {
     return {
       station: "agents",
       label: "workflow",
-      isSubagent: true
+      isSubagent: true,
+      subagentType: "workflow"
     };
   }
   if (lower === "swarm") {
     const action = sanitizeIdentifier(args.action, "swarm");
+    const workerName = action === "add" && typeof args.name === "string" && args.name.trim() ? sanitizeIdentifier(args.name, "worker") : "";
     return {
       station: "agents",
-      label: `swarm:${action}`,
-      isSubagent: action === "add"
+      label: workerName ? `swarm:${workerName}` : `swarm:${action}`,
+      isSubagent: action === "add",
+      subagentType: action === "add" ? "swarm" : void 0
     };
   }
   if (lower === "ask_question") {
@@ -454,6 +460,7 @@ function main() {
           modelName,
           isError: hasError || void 0,
           isSubagent: classified.isSubagent,
+          subagentType: classified.subagentType,
           transcriptPath,
           workspaceName
         });

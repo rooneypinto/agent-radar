@@ -1,10 +1,11 @@
-import type { StationId } from './stations.js';
+import type { StationId, SubagentKind } from './stations.js';
 
 export interface ClassificationResult {
   ignore?: boolean;
   station: StationId;
   label: string;
   isSubagent?: boolean;
+  subagentType?: SubagentKind;
 }
 
 const INTERNAL_TOOL_NAMES = new Set([
@@ -317,17 +318,26 @@ export function classifyToolCall(
   if (lower === 'invoke_subagent') {
     const typeName = typeof args.TypeName === 'string' ? args.TypeName.trim().toLowerCase() : 'subagent';
     const role = typeof args.Role === 'string' && args.Role.trim() ? sanitizeIdentifier(args.Role, typeName) : sanitizeIdentifier(typeName);
+    const subagentType: SubagentKind =
+      typeName === 'research' ||
+      typeName === 'browser' ||
+      typeName === 'self' ||
+      typeName === 'image-generator'
+        ? typeName
+        : 'custom';
     if (typeName === 'browser') {
       return {
         station: 'browser',
         label: `browser:${role}`,
         isSubagent: true,
+        subagentType: 'browser',
       };
     }
     return {
       station: 'agents',
       label: role,
       isSubagent: true,
+      subagentType,
     };
   }
 
@@ -357,15 +367,21 @@ export function classifyToolCall(
       station: 'agents',
       label: 'workflow',
       isSubagent: true,
+      subagentType: 'workflow',
     };
   }
 
   if (lower === 'swarm') {
     const action = sanitizeIdentifier(args.action, 'swarm');
+    const workerName =
+      action === 'add' && typeof args.name === 'string' && args.name.trim()
+        ? sanitizeIdentifier(args.name, 'worker')
+        : '';
     return {
       station: 'agents',
-      label: `swarm:${action}`,
+      label: workerName ? `swarm:${workerName}` : `swarm:${action}`,
       isSubagent: action === 'add',
+      subagentType: action === 'add' ? 'swarm' : undefined,
     };
   }
 

@@ -2,6 +2,12 @@
 
 All notable changes to **Agent Radar** (`agent-radar`) are documented in this file.
 
+## [0.3.0] - 2026-12-11
+
+### Added
+- **Session Replay Mode (`Replay 4×` / `2×` / `8×`)**: Chronologically replays up to 160 recorded signal pulses of the selected session with compressed idle intervals, an interactive timeline scrubber, *Pause / Resume / Restart* controls, and one-click return to `Live` (`Esc`). Live telemetry continues buffering silently during playback.
+- **Identified Subagent Satellites (`Agents` & `Browser`)**: Orbiting subagents are now color-coded by role/kind (`research`, `browser`, `self`, `image-generator`, `workflow`, `swarm`, `custom`), persist smoothly across frames with native hover tooltips and live elapsed runtime (`s`), stay in orbit across asynchronous `Stop (fullyIdle: false)` waits, and render an active satellite pill strip plus a per-station roster inside the `Agents` and `Browser` Station Inspectors.
+
 ## [0.2.1] - 2026-12-11
 
 ### Added
