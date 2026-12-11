@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent Radar — Passive Telemetry Visualizer for Google Antigravity</title>
+    <meta
+      name="description"
+      content="Live, 100% local azimuthal radar visualizer for Google Antigravity sessions. Zero network requests, zero LLM token overhead, strict name-only privacy."
+    />
+    <style>
+      :root {
+        --bg: #0a0e14;
+        --surface: #121822;
+        --surface-2: #1a2230;
+        --border: rgba(148, 163, 184, 0.18);
+        --text: #e6edf3;
+        --muted: #94a3b8;
+        --subtle: #64748b;
+        --accent: #10b981;
+        --accent-2: #3b82f6;
+        --warn: #f59e0b;
+        --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: radial-gradient(circle at 50% -10%, #162235 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: var(--font);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: #38bdf8;
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .wrap {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 28px 20px 64px;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 44px;
+      }
+
+      .nav-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+
+      .nav-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 12px var(--accent);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .btn {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background 0.15s, border-color 0.15s;
+      }
+
+      .btn:hover {
+        background: var(--surface-2);
+        border-color: rgba(148, 163, 184, 0.36);
+      }
+
+      .btn-primary {
+        background: rgba(16, 185, 129, 0.14);
+        border-color: rgba(16, 185, 129, 0.45);
+        color: #34d399;
+      }
+
+      .btn-primary:hover {
+        background: rgba(16, 185, 129, 0.24);
+      }
+
+      .hero {
+        text-align: center;
+        margin-bottom: 34px;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        padding: 3px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #34d399;
+        margin-bottom: 14px;
+      }
+
+      h1 {
+        font-size: clamp(30px, 5vw, 46px);
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+        margin-bottom: 14px;
+      }
+
+      .subtitle {
+        max-width: 670px;
+        margin: 0 auto 24px;
+        color: var(--muted);
+        font-size: 17px;
+      }
+
+      .install-box {
+        max-width: 720px;
+        margin: 0 auto 36px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        text-align: left;
+      }
+
+      .install-box code {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        color: #a7f3d0;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      /* Interactive Live Demo Stage */
+      .demo-stage {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 48px;
+        box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+      }
+
+      .demo-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .demo-caption {
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .demo-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 20px;
+        align-items: center;
+      }
+
+      @media (max-width: 760px) {
+        .demo-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      #demo-svg {
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
+        display: block;
+        cursor: pointer;
+      }
+
+      .demo-feed {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        min-height: 290px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .demo-feed-title {
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--subtle);
+        margin-bottom: 4px;
+      }
+
+      .demo-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 7px;
+        background: var(--surface);
+        font-size: 12px;
+      }
+
+      .demo-tag {
+        padding: 1px 7px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        color: #fff;
+      }
+
+      .demo-cmd {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--text);
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .demo-ms {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+
+      /* Three Pillars */
+      .section-title {
+        font-size: 24px;
+        letter-spacing: -0.02em;
+        margin-bottom: 18px;
+      }
+
+      .pillars {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 48px;
+      }
+
+      @media (max-width: 760px) {
+        .pillars {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+      }
+
+      .card h3 {
+        font-size: 15.5px;
+        margin-bottom: 8px;
+        color: #f8fafc;
+      }
+
+      .card p {
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      footer {
+        margin-top: 56px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        text-align: center;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      .credit-highlight {
+        color: var(--text);
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <div class="nav-brand">
+          <span class="nav-dot"></span>
+          <span>Agent Radar</span>
+        </div>
+        <div class="nav-actions">
+          <button id="lang-btn" class="btn">PT / EN</button>
+          <a class="btn" href="https://github.com/rooneypinto/agent-radar" target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+      </nav>
+
+      <header class="hero">
+        <span id="t-eyebrow" class="eyebrow">Google Antigravity Side-Pane Plugin · 100% Local</span>
+        <h1 id="t-title">See your AI agent think, act, and range context in real time.</h1>
+        <p id="t-sub" class="subtitle">
+          Replace long scrolling tool logs with a passive 360° azimuthal radar in your Antigravity side pane.
+          Zero network calls, zero LLM token overhead, strict name-only privacy.
+        </p>
+
+        <div class="install-box">
+          <code id="install-cmd">git clone https://github.com/rooneypinto/agent-radar.git ~/.gemini/config/plugins/agent-radar</code>
+          <button id="copy-btn" class="btn btn-primary">Copy</button>
+        </div>
+      </header>
+
+      <section class="demo-stage">
+        <div class="demo-toolbar">
+          <span id="t-demo-caption" class="demo-caption">
+            Interactive simulator — click any station or press "Simulate Turn" to watch target-lock sonar echoes:
+          </span>
+          <button id="sim-btn" class="btn btn-primary">Simulate Turn</button>
+        </div>
+
+        <div class="demo-grid">
+          <svg id="demo-svg" viewBox="-225 -220 450 445" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="demo-feed">
+            <div id="t-feed-hdr" class="demo-feed-title">Sanitized Telemetry Stream (Name-Only)</div>
+            <div id="demo-rows"></div>
+          </div>
+        </div>
+      </section>
+
+      <h2 id="t-why-hdr" class="section-title">Why "Agent Radar"?</h2>
+      <section class="pillars">
+        <article class="card">
+          <h3 id="t-p1-t">1. 360° Azimuthal Detection</h3>
+          <p id="t-p1-b">
+            Instead of an infinite vertical log scrolling off-screen, 10 fixed subsystems (You, Model, Memory,
+            Files, Shell, Network, Browser, Agents, Skills, Hooks) surround the session hub with phosphor blip echoes.
+          </p>
+        </article>
+        <article class="card">
+          <h3 id="t-p2-t">2. Cognitive Horizon Ranging</h3>
+          <p id="t-p2-b">
+            Reads exact token metrics incrementally from Antigravity's transcript.jsonl, turning amber at 70%
+            and red at 90% so you know the exact moment to run /compact.
+          </p>
+        </article>
+        <article class="card">
+          <h3 id="t-p3-t">3. Passive Zero-Interference Radar</h3>
+          <p id="t-p3-b">
+            Like an aerospace passive radar, it observes local lifecycle hooks without altering prompts or permissions,
+            making zero network calls and consuming zero LLM tokens.
+          </p>
+        </article>
+      </section>
+
+      <footer>
+        <p class="credit-highlight">
+          made by <a href="https://github.com/rooneypinto" target="_blank" rel="noreferrer">Rooney Pinto</a>,
+          code written by his AI agent under his direction
+        </p>
+        <p id="t-inspired">
+          Clean-room implementation for Google Antigravity · Conceptually inspired by
+          <a href="https://github.com/alexeyw/lot-map" target="_blank" rel="noreferrer">alexeyw/lot-map</a> · MIT License
+        </p>
+      </footer>
+    </div>
+
+    <script>
+      const STATIONS = [
+        { id: 'you', deg: -90, color: '#3b82f6', en: 'You', pt: 'Você' },
+        { id: 'model', deg: -54, color: '#8b5cf6', en: 'Model', pt: 'Modelo' },
+        { id: 'memory', deg: -18, color: '#06b6d4', en: 'Memory', pt: 'Memória' },
+        { id: 'files', deg: 18, color: '#10b981', en: 'Files', pt: 'Arquivos' },
+        { id: 'shell', deg: 54, color: '#f59e0b', en: 'Shell', pt: 'Terminal' },
+        { id: 'network', deg: 90, color: '#0ea5e9', en: 'Network', pt: 'Rede' },
+        { id: 'browser', deg: 126, color: '#ec4899', en: 'Browser', pt: 'Navegador' },
+        { id: 'agents', deg: 162, color: '#f97316', en: 'Agents', pt: 'Agentes' },
+        { id: 'skills', deg: 198, color: '#14b8a6', en: 'Skills', pt: 'Skills' },
+        { id: 'hooks', deg: 234, color: '#a855f7', en: 'Hooks', pt: 'Hooks' },
+      ];
+
+      const COPY = {
+        en: {
+          eyebrow: 'Google Antigravity Side-Pane Plugin · 100% Local',
+          title: 'See your AI agent think, act, and range context in real time.',
+          sub: 'Replace long scrolling tool logs with a passive 360° azimuthal radar in your Antigravity side pane. Zero network calls, zero LLM token overhead, strict name-only privacy.',
+          caption: 'Interactive simulator — click any station or press "Simulate Turn" to watch target-lock sonar echoes:',
+          simBtn: 'Simulate Turn',
+          feedHdr: 'Sanitized Telemetry Stream (Name-Only)',
+          whyHdr: 'Why "Agent Radar"?',
+          p1t: '1. 360° Azimuthal Detection',
+          p1b: 'Instead of an infinite vertical log scrolling off-screen, 10 fixed subsystems surround the session hub with rotating radar sweep and phosphor blip echoes.',
+          p2t: '2. Cognitive Horizon Ranging',
+          p2b: 'Reads exact token metrics incrementally from Antigravity transcript.jsonl, turning amber at 70% and red at 90% so you know when to run /compact.',
+          p3t: '3. Passive Zero-Interference Radar',
+          p3b: 'Like an aerospace passive radar, it observes local lifecycle hooks without altering prompts or permissions, making zero network calls and using zero model tokens.',
+        },
+        pt: {
+          eyebrow: 'Plugin de Painel Lateral para Google Antigravity · 100% Local',
+          title: 'Veja seu agente de IA pensar, agir e medir contexto em tempo real.',
+          sub: 'Substitua longos logs lineares por um radar azimutal passivo de 360° no painel lateral do Antigravity. Zero rede, zero tokens consumidos do modelo e privacidade estrita name-only.',
+          caption: 'Simulador interativo — clique em qualquer estação ou em "Simular Turno" para ver os ecos de sonar:',
+          simBtn: 'Simular Turno',
+          feedHdr: 'Fluxo de Telemetria Sanitizada (Name-Only)',
+          whyHdr: 'Por que "Agent Radar"?',
+          p1t: '1. Detecção Azimutal em 360°',
+          p1b: 'Em vez de uma lista infinita rolando para fora da tela, 10 setores fixos cercam o núcleo da sessão com feixe de varredura contínuo e ecos de fósforo.',
+          p2t: '2. Medição de Horizonte Cognitivo',
+          p2b: 'Lê incrementalmente os tokens exatos do transcript.jsonl do Antigravity, ficando âmbar em 70% e vermelho em 90% para indicar a hora ideal do /compact.',
+          p3t: '3. Princípio de Radar Passivo',
+          p3b: 'Como um radar passivo aeroespacial, observa os hooks locais sem alterar prompts ou permissões, sem requisições externas e sem gastar tokens.',
+        },
+      };
+
+      let lang = 'en';
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.getElementById('demo-svg');
+      const rowsEl = document.getElementById('demo-rows');
+      const R = 148;
+
+      function el(tag, attrs = {}) {
+        const n = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+        return n;
+      }
+
+      function pt(r, deg) {
+        const rad = (deg * Math.PI) / 180;
+        return { x: Math.cos(rad) * r, y: Math.sin(rad) * r };
+      }
+
+      for (const r of [72, 110, R]) {
+        svg.appendChild(el('circle', { cx: 0, cy: 0, r, fill: 'none', stroke: 'rgba(148,163,184,0.16)', 'stroke-dasharray': r === R ? 'none' : '3 4' }));
+      }
+
+      const sweepG = el('g');
+      for (let i = 0; i < 7; i++) {
+        const a1 = -(i + 1) * 6;
+        const a2 = -i * 6;
+        const p1 = pt(R + 4, a1), p2 = pt(R + 4, a2), p3 = pt(48, a2), p4 = pt(48, a1);
+        sweepG.appendChild(el('path', {
+          d: `M ${p1.x} ${p1.y} A ${R+4} ${R+4} 0 0 1 ${p2.x} ${p2.y} L ${p3.x} ${p3.y} A 48 48 0 0 0 ${p4.x} ${p4.y} Z`,
+          fill: '#10b981',
+          opacity: (0.18 * (1 - i / 7)).toFixed(3),
+        }));
+      }
+      sweepG.appendChild(el('line', { x1: 48, y1: 0, x2: R + 4, y2: 0, stroke: '#10b981', 'stroke-width': 1.6 }));
+      svg.appendChild(sweepG);
+
+      const spokesG = el('g');
+      const ripplesG = el('g');
+      const pulsesG = el('g');
+      const nodesG = el('g');
+      svg.appendChild(spokesG);
+      svg.appendChild(ripplesG);
+      svg.appendChild(pulsesG);
+      svg.appendChild(nodesG);
+
+      const stationRefs = {};
+      const counts = { you: 2, model: 5, memory: 1, files: 9, shell: 4, network: 2, browser: 0, agents: 2, skills: 2, hooks: 4 };
+      const pulses = [];
+      const ripples = [];
+      const feed = [
+        { st: 'files', cmd: 'edit src/ui/main.ts ×2', ms: '21ms' },
+        { st: 'shell', cmd: 'npm test', ms: '1.1s' },
+        { st: 'skills', cmd: 'skill:mcp-app-development', ms: '9ms' },
+        { st: 'agents', cmd: 'Codebase-Researcher', ms: '2.9s' },
+        { st: 'network', cmd: 'antigravity.google', ms: '340ms' },
+      ];
+
+      STATIONS.forEach((s) => {
+        const pos = pt(R, s.deg);
+        const line = el('line', { x1: 0, y1: 0, x2: pos.x, y2: pos.y, stroke: `${s.color}66`, 'stroke-width': 2 });
+        spokesG.appendChild(line);
+
+        const g = el('g', { transform: `translate(${pos.x}, ${pos.y})` });
+        const halo = el('circle', { r: 24, fill: s.color, opacity: 0 });
+        const c = el('circle', { r: 19, fill: '#121822', stroke: s.color, 'stroke-width': 2 });
+        const txt = el('text', { y: pos.y < -105 ? -26 : 32, fill: '#e6edf3', 'font-size': 10.5, 'font-weight': 600, 'text-anchor': 'middle' });
+        txt.textContent = s.en;
+        const cnt = el('text', { y: 3.5, fill: s.color, 'font-size': 9.5, 'font-weight': 700, 'text-anchor': 'middle' });
+        cnt.textContent = counts[s.id];
+
+        g.appendChild(halo);
+        g.appendChild(c);
+        g.appendChild(txt);
+        g.appendChild(cnt);
+        g.addEventListener('click', () => firePulse(s, `${s.id} ping`, '14ms'));
+        nodesG.appendChild(g);
+        stationRefs[s.id] = { pos, halo, txt, cnt, meta: s };
+      });
+
+      const hubG = el('g');
+      hubG.appendChild(el('circle', { r: 45, fill: 'none', stroke: 'rgba(148,163,184,0.2)', 'stroke-width': 5 }));
+      hubG.appendChild(el('circle', { r: 45, fill: 'none', stroke: '#10b981', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-dasharray': '185 283', transform: 'rotate(-90)' }));
+      hubG.appendChild(el('circle', { r: 37, fill: '#0d131d', stroke: 'rgba(148,163,184,0.25)' }));
+      const pctT = el('text', { y: -4, fill: '#e6edf3', 'font-size': 14, 'font-weight': 700, 'text-anchor': 'middle' });
+      pctT.textContent = '65%';
+      const tokT = el('text', { y: 12, fill: '#94a3b8', 'font-size': 8.5, 'text-anchor': 'middle' });
+      tokT.textContent = '130k / 200k';
+      hubG.appendChild(pctT);
+      hubG.appendChild(tokT);
+      svg.appendChild(hubG);
+
+      function renderFeed() {
+        rowsEl.innerHTML = feed.slice(0, 6).map((f) => {
+          const m = stationRefs[f.st].meta;
+          return `<div class="demo-row">
+            <span class="demo-tag" style="background:${m.color}">${m[lang]}</span>
+            <span class="demo-cmd">${f.cmd}</span>
+            <span class="demo-ms">${f.ms}</span>
+          </div>`;
+        }).join('');
+      }
+
+      function firePulse(s, cmd, ms, delay = 0) {
+        const start = performance.now() + delay;
+        const pos = stationRefs[s.id].pos;
+        pulses.push({ s, toX: pos.x, toY: pos.y, start, dur: 760 });
+        setTimeout(() => {
+          counts[s.id] = (counts[s.id] || 0) + 1;
+          stationRefs[s.id].cnt.textContent = counts[s.id];
+          feed.unshift({ st: s.id, cmd, ms });
+          renderFeed();
+        }, delay + 450);
+      }
+
+      document.getElementById('sim-btn').addEventListener('click', () => {
+        const seq = [
+          ['you', 'user prompt', '—', 0],
+          ['model', 'g-4-carbon', '620ms', 180],
+          ['skills', 'skill:plugin', '8ms', 420],
+          ['files', 'edit src/server/index.ts ×2', '17ms', 680],
+          ['shell', 'npm test', '1.2s', 960],
+          ['agents', 'Research-Subagent', '2.4s', 1240],
+          ['hooks', 'turn complete', '4ms', 1550],
+        ];
+        for (const [id, cmd, ms, d] of seq) {
+          firePulse(stationRefs[id].meta, cmd, ms, d);
+        }
+      });
+
+      document.getElementById('copy-btn').addEventListener('click', (e) => {
+        navigator.clipboard.writeText(document.getElementById('install-cmd').textContent);
+        e.target.textContent = lang === 'pt' ? 'Copiado!' : 'Copied!';
+        setTimeout(() => (e.target.textContent = 'Copy'), 1500);
+      });
+
+      document.getElementById('lang-btn').addEventListener('click', () => {
+        lang = lang === 'en' ? 'pt' : 'en';
+        const c = COPY[lang];
+        document.getElementById('t-eyebrow').textContent = c.eyebrow;
+        document.getElementById('t-title').textContent = c.title;
+        document.getElementById('t-sub').textContent = c.sub;
+        document.getElementById('t-demo-caption').textContent = c.caption;
+        document.getElementById('sim-btn').textContent = c.simBtn;
+        document.getElementById('t-feed-hdr').textContent = c.feedHdr;
+        document.getElementById('t-why-hdr').textContent = c.whyHdr;
+        document.getElementById('t-p1-t').textContent = c.p1t;
+        document.getElementById('t-p1-b').textContent = c.p1b;
+        document.getElementById('t-p2-t').textContent = c.p2t;
+        document.getElementById('t-p2-b').textContent = c.p2b;
+        document.getElementById('t-p3-t').textContent = c.p3t;
+        document.getElementById('t-p3-b').textContent = c.p3b;
+        STATIONS.forEach((s) => (stationRefs[s.id].txt.textContent = s[lang]));
+        renderFeed();
+      });
+
+      let sweepDeg = -90;
+      let lastT = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.1, (now - lastT) / 1000);
+        lastT = now;
+        sweepDeg = (sweepDeg + dt * 52) % 360;
+        sweepG.setAttribute('transform', `rotate(${sweepDeg.toFixed(1)})`);
+
+        STATIONS.forEach((s) => {
+          const behind = (((sweepDeg - s.deg) % 360) + 360) % 360;
+          const halo = stationRefs[s.id].halo;
+          if (counts[s.id] > 0 && behind < 58) {
+            halo.setAttribute('opacity', (Math.exp(-behind / 20) * 0.36).toFixed(3));
+          } else {
+            halo.setAttribute('opacity', '0');
+          }
+        });
+
+        pulsesG.innerHTML = '';
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const p = pulses[i];
+          if (now < p.start) continue;
+          const pr = (now - p.start) / p.dur;
+          if (pr >= 1) {
+            ripples.push({ x: p.toX, y: p.toY, color: p.s.color, start: now, dur: 1200 });
+            pulses.splice(i, 1);
+            continue;
+          }
+          const e = 1 - Math.pow(1 - pr, 2.5);
+          pulsesG.appendChild(el('circle', { cx: p.toX * e, cy: p.toY * e, r: 4.5, fill: p.s.color }));
+        }
+
+        ripplesG.innerHTML = '';
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          const pr = (now - r.start) / r.dur;
+          if (pr >= 1) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          ripplesG.appendChild(el('circle', {
+            cx: r.x, cy: r.y, r: 19 + pr * 18,
+            fill: 'none', stroke: r.color, 'stroke-width': 2 - pr, opacity: (1 - pr) * 0.7,
+          }));
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      renderFeed();
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>

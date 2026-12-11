@@ -214,7 +214,7 @@ export class RadarStateStore {
     }
 
     const stations = this.createInitialStations();
-    const inFlight = new Map<string, { event: RadarEvent }>();
+    const inFlight = new Map<string, { event: RadarEvent; feedItem?: ActivityFeedItem }>();
     const orbitingMap = new Map<string, SubagentOrbitItem>();
     const trail: StationId[] = [];
     const recentFeed: ActivityFeedItem[] = [];
@@ -266,17 +266,7 @@ export class RadarStateStore {
           if (trail.length > 9) trail.shift();
         }
 
-        if (ev.phase === 'start' && ev.callId) {
-          inFlight.set(ev.callId, { event: ev });
-          if (ev.isSubagent) {
-            orbitingMap.set(ev.callId, {
-              callId: ev.callId,
-              role: ev.label,
-              startedAt: ev.ts,
-            });
-          }
-        }
-
+        let createdFeedItem: ActivityFeedItem | undefined;
         // Group parallel pulses flying out together (e.g. ×2, ×3)
         const stepKey = `${ev.station}:${ev.stepIdx ?? Math.floor(ev.ts / 350)}`;
         const prevPulse = pulseBuckets[pulseBuckets.length - 1];
@@ -294,6 +284,7 @@ export class RadarStateStore {
             prevFeed.multiplier = prevPulse.multiplier;
             prevFeed.label = ev.label;
             prevFeed.ts = ev.ts;
+            createdFeedItem = prevFeed;
           }
         } else {
           const fromNode: StationId | 'hub' = ev.station === 'you' ? 'you' : 'hub';
@@ -309,31 +300,65 @@ export class RadarStateStore {
             multiplier: 1,
             isError: Boolean(ev.isError),
           });
-          recentFeed.push({
+          createdFeedItem = {
             id: `f_${i}_${ev.ts}`,
+            callId: ev.callId,
             ts: ev.ts,
             station: ev.station,
             phase: ev.phase,
             label: ev.label,
             isError: ev.isError,
             multiplier: 1,
-          });
+          };
+          recentFeed.push(createdFeedItem);
+        }
+
+        if (ev.phase === 'start' && ev.callId) {
+          inFlight.set(ev.callId, { event: ev, feedItem: createdFeedItem });
+          if (ev.isSubagent) {
+            orbitingMap.set(ev.callId, {
+              callId: ev.callId,
+              role: ev.label,
+              startedAt: ev.ts,
+            });
+          }
         }
       } else if (ev.phase === 'end') {
         st.lastTs = ev.ts;
         if (ev.callId) {
+          const started = inFlight.get(ev.callId);
+          if (started && ev.ts >= started.event.ts) {
+            const dur = Math.max(1, ev.ts - started.event.ts);
+            st.totalDurationMs += dur;
+            st.completedDurationCount++;
+            st.lastDurationMs = dur;
+            if (started.feedItem) {
+              started.feedItem.durationMs = (started.feedItem.durationMs ?? 0) + dur;
+            }
+          }
           inFlight.delete(ev.callId);
           orbitingMap.delete(ev.callId);
         } else if (ev.station === 'model') {
-          // Clear any active model_ calls
-          for (const key of inFlight.keys()) {
-            if (key.startsWith('model_')) inFlight.delete(key);
+          for (const [key, started] of inFlight.entries()) {
+            if (key.startsWith('model_')) {
+              if (ev.ts >= started.event.ts) {
+                const dur = Math.max(1, ev.ts - started.event.ts);
+                st.totalDurationMs += dur;
+                st.completedDurationCount++;
+                st.lastDurationMs = dur;
+                if (started.feedItem) {
+                  started.feedItem.durationMs = dur;
+                }
+              }
+              inFlight.delete(key);
+            }
           }
         }
       }
 
       if (ev.isError) {
         st.hasError = true;
+        st.errorCount++;
         recentFeed.push({
           id: `err_${i}_${ev.ts}`,
           ts: ev.ts,
@@ -422,6 +447,9 @@ export class RadarStateStore {
         id,
         count: 0,
         activeCount: 0,
+        errorCount: 0,
+        totalDurationMs: 0,
+        completedDurationCount: 0,
         lastLabel: '',
         lastTs: 0,
         hasError: false,

@@ -29,10 +29,18 @@ const I18N = {
     cached: 'Cached',
     output: 'Output',
     steps: 'Steps',
+    calls: 'Calls',
+    avgTime: 'Avg Time',
+    totalTime: 'Total Time',
+    errors: 'Errors',
     recentActivity: 'Recent Activity',
     waiting: 'Scanning for agent telemetry… (click center hub to ping)',
     privacy: '100% Local · Passive Radar · Name-Only Telemetry',
     hubHint: 'Click hub to emit a test radar ping',
+    compactWarn: (pct: number, cachePct: number) =>
+      `Context at ${pct}% (${cachePct}% cached) — consider running <code>/compact</code> soon.`,
+    compactCrit: (pct: number, cachePct: number) =>
+      `Context critical at ${pct}% (${cachePct}% cached) — run <code>/compact</code> to free space.`,
     status: {
       idle: 'Scanning',
       thinking: 'Thinking',
@@ -50,10 +58,18 @@ const I18N = {
     cached: 'Cache',
     output: 'Saída',
     steps: 'Passos',
+    calls: 'Chamadas',
+    avgTime: 'Tempo Médio',
+    totalTime: 'Tempo Total',
+    errors: 'Erros',
     recentActivity: 'Atividade Recente',
     waiting: 'Varrendo telemetria do agente… (clique no centro para testar ping)',
     privacy: '100% Local · Radar Passivo · Telemetria Sanitizada',
     hubHint: 'Clique no núcleo central para disparar um ping de radar',
+    compactWarn: (pct: number, cachePct: number) =>
+      `Contexto em ${pct}% (${cachePct}% em cache) — bom momento para usar <code>/compact</code>.`,
+    compactCrit: (pct: number, cachePct: number) =>
+      `Contexto crítico em ${pct}% (${cachePct}% em cache) — use <code>/compact</code> para liberar janela.`,
     status: {
       idle: 'Varrendo',
       thinking: 'Pensando',
@@ -174,6 +190,15 @@ function shortenModelName(model: string): string {
     .slice(0, 14);
 }
 
+function formatDuration(ms?: number): string {
+  if (typeof ms !== 'number' || ms <= 0) return '—';
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
+  const mins = Math.floor(ms / 60_000);
+  const secs = Math.round((ms % 60_000) / 1000);
+  return `${mins}m${secs}s`;
+}
+
 function formatRelativeTime(ts: number, now: number): string {
   const diffSec = Math.max(0, Math.round((now - ts) / 1000));
   if (diffSec < 2) return 'now';
@@ -194,7 +219,7 @@ function degreesBehindSweep(beamDeg: number, targetDeg: number): number {
 }
 
 class AgentRadarUI {
-  private readonly app = new App({ name: 'Agent Radar', version: '0.1.0' }, {});
+  private readonly app = new App({ name: 'Agent Radar', version: '0.2.0' }, {});
   private connected = false;
   private snapshot: RadarStateSnapshot | null = null;
   private prefs: RadarPrefs = { lang: 'en', tokenBudget: 200000, sweepEnabled: true };
@@ -249,6 +274,23 @@ class AgentRadarUI {
   private readonly filterChip = document.getElementById('filter-chip')!;
   private readonly feedList = document.getElementById('feed-list')!;
   private readonly privacyFooter = document.getElementById('privacy-footer')!;
+
+  private readonly compactBanner = document.getElementById('compact-banner')!;
+  private readonly compactBannerText = document.getElementById('compact-banner-text')!;
+
+  private readonly stationInspector = document.getElementById('station-inspector')!;
+  private readonly inspDot = document.getElementById('insp-dot')!;
+  private readonly inspTitle = document.getElementById('insp-title')!;
+  private readonly inspSub = document.getElementById('insp-sub')!;
+  private readonly inspClose = document.getElementById('insp-close')!;
+  private readonly inspLblCalls = document.getElementById('insp-lbl-calls')!;
+  private readonly inspLblAvg = document.getElementById('insp-lbl-avg')!;
+  private readonly inspLblTotal = document.getElementById('insp-lbl-total')!;
+  private readonly inspLblErrors = document.getElementById('insp-lbl-errors')!;
+  private readonly inspValCalls = document.getElementById('insp-val-calls')!;
+  private readonly inspValAvg = document.getElementById('insp-val-avg')!;
+  private readonly inspValTotal = document.getElementById('insp-val-total')!;
+  private readonly inspValErrors = document.getElementById('insp-val-errors')!;
 
   // Persistent SVG refs for smooth 60fps animation
   private sweepGroup!: SVGGElement;
@@ -441,6 +483,7 @@ class AgentRadarUI {
         // Emit a tactile sonar ripple when clicking a station
         this.spawnSonarRipple(st.id, st.accent, performance.now());
         this.renderStations();
+        this.renderStationInspector();
         this.renderFeed();
       });
 
@@ -725,7 +768,24 @@ class AgentRadarUI {
     this.filterChip.addEventListener('click', () => {
       this.selectedStationFilter = null;
       this.renderStations();
+      this.renderStationInspector();
       this.renderFeed();
+    });
+
+    this.inspClose.addEventListener('click', () => {
+      this.selectedStationFilter = null;
+      this.renderStations();
+      this.renderStationInspector();
+      this.renderFeed();
+    });
+
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && this.selectedStationFilter) {
+        this.selectedStationFilter = null;
+        this.renderStations();
+        this.renderStationInspector();
+        this.renderFeed();
+      }
     });
   }
 
@@ -892,6 +952,7 @@ class AgentRadarUI {
     this.renderSessionsDropdown();
     this.renderHubAndMetrics();
     this.renderStations();
+    this.renderStationInspector();
     this.renderTrail();
     this.renderFeed();
   }
@@ -915,6 +976,10 @@ class AgentRadarUI {
     this.lblCache.textContent = t.cached;
     this.lblOutput.textContent = t.output;
     this.lblSteps.textContent = t.steps;
+    this.inspLblCalls.textContent = t.calls;
+    this.inspLblAvg.textContent = t.avgTime;
+    this.inspLblTotal.textContent = t.totalTime;
+    this.inspLblErrors.textContent = t.errors;
     this.feedTitle.textContent = t.recentActivity;
     this.privacyFooter.textContent = t.privacy;
 
@@ -974,6 +1039,43 @@ class AgentRadarUI {
     this.valCache.textContent = formatCompactTokens(ctx?.cacheReadTokens ?? 0);
     this.valOutput.textContent = formatCompactTokens(ctx?.outputTokens ?? 0);
     this.valSteps.textContent = String(ctx?.stepCount ?? 0);
+
+    // Actionable /compact saturation advisory banner at >= 75%
+    if (pct >= 75) {
+      const t = I18N[this.prefs.lang];
+      const cachePct = total > 0 ? Math.round(((ctx?.cacheReadTokens ?? 0) / total) * 100) : 0;
+      this.compactBanner.style.display = 'flex';
+      this.compactBanner.setAttribute('data-level', pct >= 90 ? 'critical' : 'warn');
+      this.compactBannerText.innerHTML =
+        pct >= 90 ? t.compactCrit(pct, cachePct) : t.compactWarn(pct, cachePct);
+    } else {
+      this.compactBanner.style.display = 'none';
+    }
+  }
+
+  private renderStationInspector(): void {
+    if (!this.selectedStationFilter) {
+      this.stationInspector.style.display = 'none';
+      return;
+    }
+    const meta = COORDS_BY_ID[this.selectedStationFilter].meta;
+    const state = this.snapshot?.stations[this.selectedStationFilter];
+    this.stationInspector.style.display = 'flex';
+    this.inspDot.style.background = meta.accent;
+    this.inspTitle.textContent = meta.label[this.prefs.lang];
+    this.inspSub.textContent = meta.subtitle[this.prefs.lang];
+
+    const count = state?.count ?? 0;
+    const totalMs = state?.totalDurationMs ?? 0;
+    const durCount = state?.completedDurationCount ?? 0;
+    const avgMs = durCount > 0 ? totalMs / durCount : 0;
+    const errors = state?.errorCount ?? 0;
+
+    this.inspValCalls.textContent = String(count);
+    this.inspValAvg.textContent = durCount > 0 ? formatDuration(avgMs) : '—';
+    this.inspValTotal.textContent = totalMs > 0 ? formatDuration(totalMs) : '—';
+    this.inspValErrors.textContent = String(errors);
+    this.inspValErrors.style.color = errors > 0 ? 'var(--accent-err)' : 'var(--text-primary)';
   }
 
   private renderStations(): void {
@@ -1078,6 +1180,10 @@ class AgentRadarUI {
           item.multiplier && item.multiplier > 1
             ? `<span class="mult-badge">×${item.multiplier}</span>`
             : '';
+        const durHtml =
+          item.durationMs && item.durationMs > 0
+            ? `<span class="dur-badge${item.durationMs >= 2500 ? ' is-slow' : ''}">${formatDuration(item.durationMs)}</span>`
+            : '';
         const errClass = item.isError ? ' is-error' : '';
         const safeLabel = item.label
           .replace(/&/g, '&amp;')
@@ -1089,7 +1195,10 @@ class AgentRadarUI {
             <span class="feed-label">${safeLabel}</span>
             ${multHtml}
           </div>
-          <span class="feed-time">${formatRelativeTime(item.ts, now)}</span>
+          <div class="feed-right">
+            ${durHtml}
+            <span class="feed-time">${formatRelativeTime(item.ts, now)}</span>
+          </div>
         </div>`;
       })
       .join('');

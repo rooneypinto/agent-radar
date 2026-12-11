@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to **Agent Radar** (`agent-radar`) are documented in this file.
+
+## [0.2.0] - 2026-12-11
+
+### Added
+- **Real Tool & Model Latency Telemetry**: Correlates `PreToolUse`/`PostToolUse` and `PreInvocation`/`PostInvocation` timestamps to display exact execution durations (`ms` / `s`) on activity feed rows, highlighting slow bottlenecks (`>= 2.5s`).
+- **Interactive Station Performance Inspector**: Clicking any of the 10 stations opens a live breakdown of total calls, average execution time, cumulative time, and error count (dismissible via `✕` or `Esc`).
+- **Actionable `/compact` Saturation Banner**: Displays an automatic context window advisory (including cache-hit ratio) when token saturation reaches `75%` (amber warning) or `90%` (critical red alert).
+- **Interactive Showcase Website (`docs/index.html`)**: Zero-dependency bilingual (`EN` / `PT`) landing page ready for GitHub Pages with a live 60fps interactive radar simulator and human + AI authorship credit.
+- **Animated GitHub SVG Preview (`assets/preview.svg`)**: Pure SMIL/SVG animated preview embedded in `README.md`.
+- **Repository Governance & CI**: Added `.github/workflows/ci.yml`, `SECURITY.md` privacy audit specification, and `ROADMAP.md` implementation schedule.
+
+## [0.1.0] - 2026-12-11
+
+### Added
+- Initial release of **Agent Radar** for Google Antigravity (`aux_pane` MCP App + passive `hooks.json` observer + `/agent-radar` skill).
+- **Signature 360° Azimuthal Radar Animation Suite**: Rotating conical sweep wedge, phosphor blip afterglow on visited stations, dual target-lock sonar ripples, directional route trail flow, orbiting subagent satellites, and click-to-ping central hub.
+- **Exact Context Window Saturation Ring**: Incremental byte-offset tailing of Antigravity's `transcript.jsonl` (`input_tokens + cache_read_tokens + output_tokens`) with `200k` / `1M` budget toggle.
+- **Bilingual (`EN` / `PT`) & Host Theme Sync**: Live adaptation to Antigravity Light and Dark themes.

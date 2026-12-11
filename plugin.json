@@ -1,8 +1,9 @@
 {
   "name": "agent-radar",
   "displayName": "Agent Radar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "rooneypinto",
+  "homepage": "https://rooneypinto.github.io/agent-radar/",
   "repository": "https://github.com/rooneypinto/agent-radar",
   "description": "Live, 100% local radial session visualizer for Antigravity: monitors tool calls, subagents, skills, hooks, and exact context token saturation in the side pane with strict name-only privacy.",
   "logo": "assets/logo.svg",

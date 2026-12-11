@@ -77,6 +77,39 @@
         </svg>
       </section>
 
+      <div id="compact-banner" class="compact-banner" style="display: none">
+        <span id="compact-banner-text"></span>
+      </div>
+
+      <section id="station-inspector" class="inspector-card" style="display: none">
+        <div class="inspector-top">
+          <div class="inspector-title-wrap">
+            <span id="insp-dot" class="insp-dot"></span>
+            <span id="insp-title" class="insp-title"></span>
+            <span id="insp-sub" class="insp-sub"></span>
+          </div>
+          <button id="insp-close" class="ctrl-btn" title="Clear filter (Esc)">✕</button>
+        </div>
+        <div class="inspector-grid">
+          <div class="insp-stat">
+            <span id="insp-lbl-calls" class="metric-label">Calls</span>
+            <span id="insp-val-calls" class="metric-val">0</span>
+          </div>
+          <div class="insp-stat">
+            <span id="insp-lbl-avg" class="metric-label">Avg Time</span>
+            <span id="insp-val-avg" class="metric-val">—</span>
+          </div>
+          <div class="insp-stat">
+            <span id="insp-lbl-total" class="metric-label">Total Time</span>
+            <span id="insp-val-total" class="metric-val">—</span>
+          </div>
+          <div class="insp-stat">
+            <span id="insp-lbl-errors" class="metric-label">Errors</span>
+            <span id="insp-val-errors" class="metric-val">0</span>
+          </div>
+        </div>
+      </section>
+
       <section class="metrics-strip">
         <div class="metric-box">
           <span id="lbl-input" class="metric-label">Input</span>
