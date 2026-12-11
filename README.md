@@ -2,6 +2,8 @@
 
 > *Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.*
 
+**Website & Interactive Simulator:** [`https://rooneypinto.github.io/agent-radar/`](https://rooneypinto.github.io/agent-radar/) · **Source:** [`docs/index.html`](./docs/index.html)
+
 ![Agent Radar Animated Preview](./assets/preview.svg)
 
 **Agent Radar** is a 100% local, zero-network passive telemetry visualizer plugin for **Google Antigravity**, conceptually inspired by [`alexeyw/lot-map`](https://github.com/alexeyw/lot-map).
@@ -29,15 +31,64 @@ While *Lot Map* frames an agent session around a transit/station map metaphor, *
   4. **Files**: Workspace reads, writes, edits, and searches (truncated to last 2 path segments).
   5. **Shell**: Sandboxed/host commands and background tasks (sanitized to binary + subcommand only).
   6. **Network**: Web searches, URL reads (hostname only), and Marketplace queries.
-  7. **Browser**: Live browser subagent and web UI tasks.
-  8. **Agents**: Subagents, workflows, and swarm members — renders **orbiting satellites** while subagents run.
+  7. **Browser**: Live browser subagent and web UI tasks — renders **pink orbiting satellites** while browser subagents work.
+  8. **Agents**: Subagents, workflows, and swarm members — renders **color-coded orbiting satellites** (`research`, `self`, `image-generator`, `workflow`, `swarm`) with live elapsed runtime (`s`).
   9. **Skills**: Automatically detects on-demand Antigravity `SKILL.md` activations.
   10. **Hooks**: Session lifecycle milestones, focus updates, and completion status.
-- **Real Per-Call Latency & Station Performance Inspector**: Measures execution duration (`ms` / `s`) between `PreToolUse` and `PostToolUse`, highlights slow bottlenecks, and opens a 4-metric performance card (Calls, Avg Time, Total Time, Errors) when you click any station (`Esc` to clear).
-- **Exact Context Saturation Ring**: Reads exact `input_tokens + cache_read_tokens + output_tokens` incrementally from the session's `transcript.jsonl`, with a 1-click toggle between **200k** (practical coding budget) and **1M** (full window).
+- **Session Replay Mode (`Replay 4×` / `2×` / `8×`)**: Chronologically replays recorded session pulses with compressed idle intervals, an interactive timeline scrubber, *Pause/Resume*, and instant return to `Live` (`Esc`) — ideal for reviewing long `/goal` and `/teamwork` runs.
+- **Real Per-Call Latency, Station Inspector & Event Detail Drawer**: Measures execution duration (`ms` / `s`) between `PreToolUse` and `PostToolUse`, opens a 4-metric **Station Performance Inspector** on station click, and slides out a **Telemetry Event Detail Drawer** on activity row click (`Esc` to close).
+- **Exact Context Saturation Ring + In-App `?` Guide**: Reads exact `input_tokens + cache_read_tokens + output_tokens` incrementally from the session's `transcript.jsonl`, with a 1-click toggle between **200k** and **1M**, plus a built-in **`?`** quick reference drawer.
 - **Bilingual UI (`EN` / `PT`) & Host Theme Sync**: Switches instantaneously between English and Portuguese and adapts to Antigravity Light/Dark themes.
 - **Zero Extra LLM Tokens**: Live UI updates use app-only MCP tools (`visibility: ["app"]`) invisible to the model.
 - **Auditable Privacy (`Name-Only` Telemetry)**: Documented in [`SECURITY.md`](./SECURITY.md) and verified continuously by automated tests in CI.
+
+---
+
+## User Guide: How to Read Agent Radar
+
+*(Inside Antigravity, you can also click the **`?`** button in the top-right corner of Agent Radar anytime to open this guide in English or Portuguese.)*
+
+### 1. Central Hub & Context Window Numbers (`%` and `Current / Scale`)
+The center of the radar acts as your **Conversation Context Window Horizon Gauge**:
+- **The Two Token Values (e.g., `58.4k / 200k`)**:
+  - **1st value (`58.4k` — Current Occupied Context)**: The exact number of tokens processed by the model in the latest step of the active conversation (`Input + Cached + Output`), read incrementally from Antigravity's local `transcript.jsonl`. It represents how much memory this conversation currently occupies.
+  - **2nd value (`200k` or `1M` — Context Scale / Ceiling)**: Your chosen reference horizon. Click the **`200k` / `1M`** button in the header to toggle between **`200k`** (standard 200k window / recommended practical horizon before attention or latency degrades) and **`1M`** (full 1-million-token extended window on Gemini models).
+- **The Center Percentage (e.g., `29%`) & Ring Color**:
+  - Computed as `Current Occupied Context ÷ Selected Scale`, mirrored visually by the circular progress arc:
+    - **Green (`0% – 69%`)**: Lightweight, healthy context window.
+    - **Amber (`70% – 89%`)**: Context growing dense — at **`≥ 75%`**, an advisory banner appears with your cache-hit ratio suggesting `/compact`.
+    - **Red (`≥ 90%`)**: Context window near saturation — run `/compact` in chat to summarize history and free up context immediately.
+- **The 4 Metric Boxes Below the Radar**:
+  - **Input (`Entrada`)**: Fresh (uncached) input tokens sent in the latest model step.
+  - **Cached (`Cache`)**: KV-cached prefix tokens reused from earlier turns in the conversation (high cache ratio = faster responses).
+  - **Output (`Saída`)**: Tokens generated by the model in its latest step.
+  - **Steps (`Passos`)**: Total planner steps recorded in the active session.
+- **Important Note (Context Window vs. Account Quota)**: These metrics measure **only the memory footprint (context window) of the open conversation** — they do *not* measure your 5-hour or monthly account usage quota.
+
+### 2. Visual Signals & Radar Animations
+- **Rotating Sweep Beam Color & Speed**:
+  - **Emerald (`#10b981`)**: Idle scanning (`34°/s`) or tracking active tool execution (`112°/s`).
+  - **Violet (`#8b5cf6`)**: Model is actively thinking/planning (`112°/s`) with a breathing central halo.
+  - **Red (`#ef4444`)**: A tool or step reported an error in the current turn.
+- **Spoke Thickness & Phosphor Afterglow**: Spokes grow thicker logarithmically (`log2`) as a station accumulates calls. Visited stations emit a soft phosphor blip echo each time the radar beam sweeps past their azimuth.
+- **Flying Signal Packets & `×N` Multipliers**: When the agent dispatches parallel tool calls in a single step (e.g., reading 5 files simultaneously), they travel together with a **`×5`** multiplier badge and trigger dual target-lock sonar ripples on arrival.
+- **Dashed Route Trail**: Connects the last 9 distinct stations visited in chronological sequence, with animated directional flow.
+- **Spinning Arcs & Error Rings**: In-flight calls spin a glowing arc around their station; errors highlight the station in red and automatically clear when you send your next prompt.
+
+### 3. Subagent Satellites (`Agents` & `Browser`)
+Whenever Antigravity spawns background subagents, workflows, or swarm workers, orbiting satellites appear around **`Agents`** (or **`Browser`** for browser subagents) with a live elapsed seconds timer (`14s`) and an active pill strip beneath the radar:
+- **Cyan (`#06b6d4`)**: `research` subagent (read-only codebase exploration).
+- **Pink (`#ec4899`)**: `browser` subagent (live webview UI interaction, orbiting **Browser**).
+- **Violet (`#8b5cf6`)**: `self` subagent (full-capability delegated task).
+- **Emerald (`#10b981`)**: `image-generator` subagent.
+- **Amber / Gold (`#f59e0b` / `#eab308`)**: `workflow` script or `swarm` worker.
+
+### 4. Controls & Interactive Inspection
+- **`Replay 4×`**: Replays up to 160 chronological pulses of the selected session at `2×`, `4×`, or `8×` speed (compressing long idle pauses between user turns), with a draggable timeline scrubber, *Pause/Resume*, and **`Live`** (`Esc`) to return to live monitoring.
+- **Click Any Station**: Opens the **Station Performance Inspector** (total calls, average latency, cumulative time, errors, and subagent satellite history) and filters the activity feed (`Esc` to clear).
+- **Click Any Activity Row**: Opens the **Slide-Over Telemetry Event Detail Drawer** showing native tool/hook name, exact azimuth (`AZ +18°`), millisecond timestamp, parallel `×N` call breakdown, and privacy boundary proof.
+- **Click the Center Hub**: Fires an interactive test radar ping across active stations anytime.
+- **`?` Button**: Opens the bilingual (`EN` / `PT`) quick-reference guide directly inside the side pane.
 
 ---
 

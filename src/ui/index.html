@@ -22,6 +22,7 @@
           <button id="btn-budget" class="ctrl-btn" title="Toggle context ring scale">200k</button>
           <button id="btn-lang" class="ctrl-btn" title="Switch language (EN/PT)">EN</button>
           <button id="btn-reset" class="ctrl-btn" title="Clear current session map">Reset</button>
+          <button id="btn-help" class="ctrl-btn help-btn" title="How to read Agent Radar (?)">?</button>
         </div>
       </header>
 
@@ -188,6 +189,18 @@
           <p id="drw-priv-desc" class="drawer-priv-desc"></p>
         </div>
       </div>
+    </aside>
+
+    <!-- Slide-over Quick User Guide Drawer (?) -->
+    <aside id="help-drawer" class="detail-drawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div class="drawer-title-group">
+          <span id="hlp-badge" class="station-tag" style="background: #10b981">Guide</span>
+          <span id="hlp-title" class="insp-title">How to Read Agent Radar</span>
+        </div>
+        <button id="hlp-close" class="ctrl-btn" title="Close (Esc)">✕</button>
+      </div>
+      <div id="hlp-body" class="drawer-body"></div>
     </aside>
     <script type="module">/*__INLINE_JS__*/</script>
   </body>
