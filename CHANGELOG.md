@@ -2,6 +2,13 @@
 
 All notable changes to **Agent Radar** (`agent-radar`) are documented in this file.
 
+## [0.2.1] - 2026-12-11
+
+### Added
+- **Slide-Over Telemetry Event Detail Drawer**: Clicking any row in the activity feed (both in the Antigravity side-pane plugin and on the showcase website) slides out a detailed inspector showing native tool/hook name, azimuth sector, millisecond timestamp, latency, parallel execution breakdown (`×N` individual calls), and privacy boundary details (`Esc` to close).
+- **Persistent Workspace Memory (`AGENTS.md`)**: Documented architecture, critical hook/MCP invariants, build/deploy workflow, and roadmap for cross-session continuity.
+- **Refined Authorship Attribution**: Updated credits in `README.md` and `docs/index.html` to credit Google Antigravity agents supervised by Rooney Pinto alongside conceptual inspiration from `alexeyw/lot-map`.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

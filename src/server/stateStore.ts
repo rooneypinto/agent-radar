@@ -6,6 +6,7 @@ import {
   STATION_IDS,
   type ActiveCallItem,
   type ActivityFeedItem,
+  type ActivitySubItem,
   type ContextMetrics,
   type RadarEvent,
   type RadarPrefs,
@@ -214,7 +215,10 @@ export class RadarStateStore {
     }
 
     const stations = this.createInitialStations();
-    const inFlight = new Map<string, { event: RadarEvent; feedItem?: ActivityFeedItem }>();
+    const inFlight = new Map<
+      string,
+      { event: RadarEvent; feedItem?: ActivityFeedItem; subItem?: ActivitySubItem }
+    >();
     const orbitingMap = new Map<string, SubagentOrbitItem>();
     const trail: StationId[] = [];
     const recentFeed: ActivityFeedItem[] = [];
@@ -267,6 +271,13 @@ export class RadarStateStore {
         }
 
         let createdFeedItem: ActivityFeedItem | undefined;
+        const createdSubItem: ActivitySubItem = {
+          callId: ev.callId,
+          toolName: ev.toolName,
+          label: ev.label,
+          ts: ev.ts,
+          isError: ev.isError,
+        };
         // Group parallel pulses flying out together (e.g. ×2, ×3)
         const stepKey = `${ev.station}:${ev.stepIdx ?? Math.floor(ev.ts / 350)}`;
         const prevPulse = pulseBuckets[pulseBuckets.length - 1];
@@ -284,6 +295,8 @@ export class RadarStateStore {
             prevFeed.multiplier = prevPulse.multiplier;
             prevFeed.label = ev.label;
             prevFeed.ts = ev.ts;
+            prevFeed.subItems = prevFeed.subItems ?? [];
+            prevFeed.subItems.push(createdSubItem);
             createdFeedItem = prevFeed;
           }
         } else {
@@ -303,18 +316,27 @@ export class RadarStateStore {
           createdFeedItem = {
             id: `f_${i}_${ev.ts}`,
             callId: ev.callId,
+            toolName: ev.toolName,
+            hookEvent: ev.hookEvent,
+            stepIdx: ev.stepIdx,
+            modelName: latestModel,
             ts: ev.ts,
             station: ev.station,
             phase: ev.phase,
             label: ev.label,
             isError: ev.isError,
             multiplier: 1,
+            subItems: [createdSubItem],
           };
           recentFeed.push(createdFeedItem);
         }
 
         if (ev.phase === 'start' && ev.callId) {
-          inFlight.set(ev.callId, { event: ev, feedItem: createdFeedItem });
+          inFlight.set(ev.callId, {
+            event: ev,
+            feedItem: createdFeedItem,
+            subItem: createdSubItem,
+          });
           if (ev.isSubagent) {
             orbitingMap.set(ev.callId, {
               callId: ev.callId,
@@ -332,8 +354,13 @@ export class RadarStateStore {
             st.totalDurationMs += dur;
             st.completedDurationCount++;
             st.lastDurationMs = dur;
+            if (started.subItem) {
+              started.subItem.durationMs = dur;
+              if (ev.isError) started.subItem.isError = true;
+            }
             if (started.feedItem) {
-              started.feedItem.durationMs = (started.feedItem.durationMs ?? 0) + dur;
+              started.feedItem.durationMs = Math.max(started.feedItem.durationMs ?? 0, dur);
+              if (ev.isError) started.feedItem.isError = true;
             }
           }
           inFlight.delete(ev.callId);
@@ -683,11 +710,14 @@ export class RadarStateStore {
                   }
                 }
                 const classified = classifyToolCall(tcObj.name, normalizedArgs);
+                const safeTool =
+                  typeof tcObj.name === 'string' ? sanitizeIdentifier(tcObj.name, 'tool') : 'tool';
                 if (!classified.ignore) {
                   entry.fallbackEvents.push({
                     ts: createdTs + 2,
                     conversationId,
                     hookEvent: 'PostToolUse',
+                    toolName: safeTool,
                     station: classified.station,
                     phase: 'instant',
                     label: classified.label,

@@ -194,10 +194,16 @@ function main(): void {
           typeof input.error === 'string' &&
           input.error.trim().length > 0;
 
+        const safeToolName =
+          typeof toolCall.name === 'string' && toolCall.name.trim()
+            ? sanitizeIdentifier(toolCall.name, 'tool')
+            : 'tool';
+
         events.push({
           ts: now,
           conversationId,
           hookEvent: hookEventName,
+          toolName: safeToolName,
           station: classified.station,
           phase: hookEventName === 'PreToolUse' ? 'start' : 'end',
           label: classified.label,

@@ -440,10 +440,12 @@ function main() {
         const stepIdx = typeof input.stepIdx === "number" ? input.stepIdx : void 0;
         const callId = typeof toolCall.id === "string" && toolCall.id ? toolCall.id : `tool_${stepIdx ?? now}_${classified.station}`;
         const hasError = hookEventName === "PostToolUse" && typeof input.error === "string" && input.error.trim().length > 0;
+        const safeToolName = typeof toolCall.name === "string" && toolCall.name.trim() ? sanitizeIdentifier(toolCall.name, "tool") : "tool";
         events.push({
           ts: now,
           conversationId,
           hookEvent: hookEventName,
+          toolName: safeToolName,
           station: classified.station,
           phase: hookEventName === "PreToolUse" ? "start" : "end",
           label: classified.label,

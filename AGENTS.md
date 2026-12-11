@@ -1,0 +1,35 @@
+# Agent Radar (`agent-radar`) — Project Memory & Engineering Context
+
+This file preserves complete architectural and operational context across Antigravity sessions (and after `/compact`) so future turns can resume work immediately without re-deriving design decisions.
+
+## 1. Project Identity & Repository
+- **Plugin Name**: `agent-radar` (**Agent Radar**, current version `0.2.1`)
+- **GitHub Repository**: `https://github.com/rooneypinto/agent-radar` (currently **Private** until `v1.0.0` public launch)
+- **Showcase Website**: `docs/index.html` (GitHub Pages ready for `https://rooneypinto.github.io/agent-radar/`)
+- **Local Install Target**: `~/.gemini/config/plugins/agent-radar/` (deployed via `npm run install:plugin`)
+- **Official Authorship Credit**:
+  `Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.`
+
+## 2. Architecture & Critical Antigravity Invariants
+1. **Passive Lifecycle Hooks (`hooks.json` + `src/hooks/observe.ts` -> `hooks/observe.mjs`)**:
+   - **CRITICAL INVARIANT**: In Antigravity `protojson`, `PreToolUse` **MUST** output `{"decision":"allow"}\n` (emitting empty `{}` causes Antigravity to deny all tool calls with `tool call denied by pre-tool hook`). `Stop` **MUST** output `{"decision":"stop"}\n` (any value other than `"continue"`). `SessionStart`, `PreInvocation`, `PostInvocation`, and `PostToolUse` output `{}\n`.
+   - `hooks/observe.sh` and `bin/agent-radar-server` resolve Node.js across NVM (`~/.nvm/versions/node/*/bin/node`), Homebrew (`/opt/homebrew/bin/node`), and `/usr/local/bin/node` because GUI Electron processes on macOS may not load `~/.zshrc`.
+   - **Strict Name-Only Privacy (`src/shared/classify.ts`, documented in `SECURITY.md`)**: Never persist raw prompts, file contents, env assignments (`KEY=secret`), CLI flags/arguments, full user paths (keep last 2 segments only), or URL credentials/queries (keep hostname only).
+   - **Antigravity Skill Detection**: Reading `.../skills/<name>/SKILL.md` via `read_file` is automatically classified into the **`skills`** station (`skill:<name>`).
+   - **Self-Filter**: Tool calls matching `agent-radar` / `open_agent_radar` / `app_get_state` / `app_save_prefs` are ignored by `classifyToolCall` to avoid visual feedback loops.
+
+2. **MCP Server & Side-Pane MCP App (`src/server/` + `src/ui/` -> `dist/server.mjs` & `dist/app.html`)**:
+   - Registered as **`aux_pane` only** (side-pane `+` -> **Agent Radar**, plus `/agent-radar` skill calling `open_agent_radar` on `agent-radar_server`).
+   - App-only tools (`_meta.ui.visibility: ["app"]`): `app_get_state`, `app_save_prefs`, `app_reset_session` — invisible to the LLM, consuming **0 model tokens**.
+   - **Plugin Data Path**: Antigravity uses `~/.gemini/antigravity/plugin_data/agent-radar` (and `~/.gemini/codenotch-bridge/plugin_data/agent-radar` in bridge surfaces). `RadarStateStore` guards against unexpanded `${PLUGIN_DATA}` strings and checks fallback `plugin_data` directories automatically.
+   - **Exact Context Ring**: Incrementally tails `transcript.jsonl` by byte offset to extract `input_tokens + cache_read_tokens + output_tokens` and `model`.
+   - **Prebuilt Bundles Committed**: `dist/server.mjs`, `dist/app.html` (single-file HTML for `default-src 'none'` CSP), and `hooks/observe.mjs` are committed in Git so `git clone` into `~/.gemini/config/plugins/agent-radar` works with zero build step.
+
+3. **GitHub Actions CI Note**:
+   - Ready workflow template is at `.github/ci.workflow.yml` (kept outside `.github/workflows/` until `gh auth refresh -h github.com -s workflow` is authorized on the local `gh` OAuth token).
+
+## 3. Next Scheduled Roadmap Milestones (see `ROADMAP.md`)
+- **Stage 1 (`v0.3.0`)**: Session Replay mode (`4×` timeline playback for `/goal` runs) + distinct subagent role satellites around `Agents` & `Browser`.
+- **Stage 2 (`v0.4.0`)**: `prefers-reduced-motion` + full keyboard navigation (`Tab`/`Enter`) + optional `app.updateModelContext()` session diagnostics pill.
+- **Stage 3 (`v0.5.0`)**: Windows `.cmd` / cross-platform wrappers + `npx github:rooneypinto/agent-radar install` 1-line CLI.
+- **Stage 4 (`v1.0.0`)**: Switch repo to Public, enable GitHub Pages (`main` / `/docs`), cut `v1.0.0` release, and submit to Antigravity Marketplace.

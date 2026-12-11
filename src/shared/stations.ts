@@ -106,6 +106,7 @@ export interface RadarEvent {
   ts: number;
   conversationId: string;
   hookEvent: string;
+  toolName?: string;
   station: StationId;
   phase: RadarEventPhase;
   label: string;
@@ -162,9 +163,22 @@ export interface SubagentOrbitItem {
   startedAt: number;
 }
 
+export interface ActivitySubItem {
+  callId?: string;
+  toolName?: string;
+  label: string;
+  ts: number;
+  durationMs?: number;
+  isError?: boolean;
+}
+
 export interface ActivityFeedItem {
   id: string;
   callId?: string;
+  toolName?: string;
+  hookEvent?: string;
+  stepIdx?: number;
+  modelName?: string;
   ts: number;
   station: StationId;
   phase: RadarEventPhase;
@@ -172,6 +186,7 @@ export interface ActivityFeedItem {
   durationMs?: number;
   isError?: boolean;
   multiplier?: number;
+  subItems?: ActivitySubItem[];
 }
 
 export interface SessionSummary {

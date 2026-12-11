@@ -143,6 +143,30 @@
         100% Local · Zero Network · Name-Only Telemetry
       </footer>
     </div>
+
+    <!-- Slide-over Telemetry Detail Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+    <aside id="detail-drawer" class="detail-drawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div class="drawer-title-group">
+          <span id="drw-station-tag" class="station-tag">Files</span>
+          <span id="drw-azimuth" class="drawer-azimuth">+18°</span>
+        </div>
+        <button id="drw-close" class="ctrl-btn" title="Close (Esc)">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div id="drw-main-label" class="drawer-main-label"></div>
+        <div id="drw-meta-grid" class="drawer-meta-grid"></div>
+        <div id="drw-subitems-section" class="drawer-section">
+          <div id="drw-subitems-title" class="drawer-section-title">Calls in Group</div>
+          <div id="drw-subitems-list" class="drawer-subitems"></div>
+        </div>
+        <div class="drawer-privacy-box">
+          <div id="drw-priv-title" class="drawer-section-title">Name-Only Privacy Boundary</div>
+          <p id="drw-priv-desc" class="drawer-priv-desc"></p>
+        </div>
+      </div>
+    </aside>
     <script type="module">/*__INLINE_JS__*/</script>
   </body>
 </html>

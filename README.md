@@ -1,6 +1,6 @@
 # Agent Radar (`agent-radar`) for Google Antigravity
 
-> *made by [Rooney Pinto](https://github.com/rooneypinto), code written by his AI agent under his direction*
+> *Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.*
 
 ![Agent Radar Animated Preview](./assets/preview.svg)
 
@@ -76,7 +76,6 @@ npm run install:plugin    # Rebuild bundles & sync to ~/.gemini/config/plugins/a
 
 ## Credits & License
 
-- *made by [Rooney Pinto](https://github.com/rooneypinto), code written by his AI agent under his direction*
-- Clean-room implementation written from scratch for Google Antigravity (`hooks.json` `protojson` contracts, `transcript.jsonl` token telemetry, and SEP-1865 MCP Apps SDK `@modelcontextprotocol/ext-apps`).
-- Conceptually inspired by [`alexeyw/lot-map`](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.
+- *Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.*
+- Built on Google Antigravity's native `hooks.json` (`protojson` contracts), `transcript.jsonl` token telemetry, and SEP-1865 MCP Apps SDK (`@modelcontextprotocol/ext-apps`).
 - Released under the [MIT License](./LICENSE).
