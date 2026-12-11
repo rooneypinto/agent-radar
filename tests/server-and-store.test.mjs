@@ -180,12 +180,17 @@ test('MCP server aggregates parallel pulses, orbiting subagents, error states, a
   const stateRes2 = await client.callTool({ name: 'app_get_state', arguments: {} });
   assert.equal(stateRes2.structuredContent.stations.shell.hasError, false);
 
-  // Verify ui://agent-radar/app.html resource returns valid self-contained MCP App HTML
+  // Verify ui://agent-radar/app.html resource returns valid self-contained MCP App HTML with v0.4.0 accessibility & context diagnostics
   const uiRes = await client.readResource({ uri: 'ui://agent-radar/app.html' });
   assert.equal(uiRes.contents.length, 1);
   assert.equal(uiRes.contents[0].mimeType, 'text/html;profile=mcp-app');
-  assert.ok(uiRes.contents[0].text.includes('Agent Radar'));
-  assert.ok(!uiRes.contents[0].text.includes('<script src='));
+  const html = uiRes.contents[0].text;
+  assert.ok(html.includes('Agent Radar'));
+  assert.ok(!html.includes('<script src='));
+  assert.ok(html.includes('prefers-reduced-motion'));
+  assert.ok(html.includes('station-focus-ring'));
+  assert.ok(html.includes('btn-attach-ctx'));
+  assert.ok(html.includes('updateModelContext'));
 
   await client.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

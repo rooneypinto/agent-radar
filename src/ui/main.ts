@@ -30,6 +30,12 @@ const I18N = {
     autoSession: 'Auto (Latest Active Session)',
     sweepOn: 'Radar',
     sweepOff: 'Paused',
+    sweepReduced: 'Reduced',
+    attachBtn: '+ Attach Summary',
+    attachBusy: 'Attaching…',
+    attachDone: '✓ Attached',
+    attachErr: 'Unavailable',
+    attachHint: 'Attach sanitized radar metrics summary to next chat prompt',
     replayBtn: 'Replay 4×',
     replayExit: 'Live',
     replayEmpty: 'No recorded pulses yet',
@@ -104,12 +110,12 @@ const I18N = {
         </ul>
       </div>
       <div class="guide-block">
-        <h4>4. Interactive Shortcuts</h4>
+        <h4>4. Interactive &amp; Keyboard Shortcuts</h4>
         <ul>
-          <li><strong>Click Station</strong>: Performance Inspector &amp; feed filter.</li>
-          <li><strong>Click Activity Row</strong>: Full event &amp; privacy detail drawer.</li>
-          <li><strong>Click Center Hub</strong>: Emit a test radar ping.</li>
-          <li><strong><code>Replay 4×</code></strong>: Scrub or replay session history (<code>Esc</code> exits).</li>
+          <li><strong>Click or <code>Tab</code> + <code>Enter</code> Station</strong>: Performance Inspector &amp; feed filter.</li>
+          <li><strong>Click or <code>Enter</code> Activity Row</strong>: Full event &amp; privacy detail drawer.</li>
+          <li><strong>Click or <code>Enter</code> Center Hub</strong>: Emit a test radar ping.</li>
+          <li><strong><code>Replay 4×</code> &amp; <code>+ Attach Summary</code></strong>: Scrub session history or attach sanitized metrics to your next prompt (when supported by host). Respects OS <code>prefers-reduced-motion</code>.</li>
         </ul>
       </div>
     `,
@@ -118,6 +124,12 @@ const I18N = {
     autoSession: 'Auto (Sessão Mais Recente)',
     sweepOn: 'Radar',
     sweepOff: 'Pausado',
+    sweepReduced: 'Reduzido',
+    attachBtn: '+ Anexar Resumo',
+    attachBusy: 'Anexando…',
+    attachDone: '✓ Anexado',
+    attachErr: 'Indisponível',
+    attachHint: 'Anexar resumo sanitizado de métricas da sessão ao próximo prompt do chat',
     replayBtn: 'Replay 4×',
     replayExit: 'Ao Vivo',
     replayEmpty: 'Sem pulsos gravados ainda',
@@ -192,12 +204,12 @@ const I18N = {
         </ul>
       </div>
       <div class="guide-block">
-        <h4>4. Atalhos Interativos</h4>
+        <h4>4. Atalhos Interativos e Teclado</h4>
         <ul>
-          <li><strong>Clicar numa Estação</strong>: Abre o Inspector de Performance e filtra a lista.</li>
-          <li><strong>Clicar num Item da Lista</strong>: Abre a aba lateral de detalhes e privacidade.</li>
-          <li><strong>Clicar no Centro</strong>: Dispara um ping de teste do radar.</li>
-          <li><strong><code>Replay 4×</code></strong>: Reproduz a sessão com barra de progresso (<code>Esc</code> sai).</li>
+          <li><strong>Clicar ou <code>Tab</code> + <code>Enter</code> na Estação</strong>: Abre o Inspector de Performance e filtra a lista.</li>
+          <li><strong>Clicar ou <code>Enter</code> num Item da Lista</strong>: Abre a aba lateral de detalhes e privacidade.</li>
+          <li><strong>Clicar ou <code>Enter</code> no Centro</strong>: Dispara um ping de teste do radar.</li>
+          <li><strong><code>Replay 4×</code> e <code>+ Anexar Resumo</code></strong>: Reproduz a sessão (<code>Esc</code> sai) ou anexa métricas sanitizadas ao próximo prompt (quando suportado pelo host). Respeita <code>prefers-reduced-motion</code> do sistema.</li>
         </ul>
       </div>
     `,
@@ -343,8 +355,13 @@ function degreesBehindSweep(beamDeg: number, targetDeg: number): number {
 }
 
 class AgentRadarUI {
-  private readonly app = new App({ name: 'Agent Radar', version: '0.3.0' }, {});
+  private readonly app = new App({ name: 'Agent Radar', version: '0.4.0' }, {});
   private connected = false;
+  private supportsModelContext = false;
+  private attachState: 'idle' | 'busy' | 'done' | 'error' = 'idle';
+  private attachResetTimer: number | null = null;
+  private systemReducedMotion = false;
+  private manualSweepOverride = false;
   private snapshot: RadarStateSnapshot | null = null;
   private latestLiveSnapshot: RadarStateSnapshot | null = null;
   private prefs: RadarPrefs = { lang: 'en', tokenBudget: 200000, sweepEnabled: true };
@@ -412,6 +429,7 @@ class AgentRadarUI {
   private readonly btnReset = document.getElementById('btn-reset') as HTMLButtonElement;
   private readonly btnHelp = document.getElementById('btn-help') as HTMLButtonElement;
   private readonly sessionSelect = document.getElementById('session-select') as HTMLSelectElement;
+  private readonly btnAttachCtx = document.getElementById('btn-attach-ctx') as HTMLButtonElement;
 
   private readonly replayBar = document.getElementById('replay-bar')!;
   private readonly btnReplayToggle = document.getElementById('btn-replay-toggle') as HTMLButtonElement;
@@ -503,6 +521,7 @@ class AgentRadarUI {
   private trailPath!: SVGPathElement;
 
   public async init(): Promise<void> {
+    this.initReducedMotionObserver();
     this.buildStaticSvgScene();
     this.bindControls();
     requestAnimationFrame((t) => this.animateFrame(t));
@@ -533,6 +552,7 @@ class AgentRadarUI {
     try {
       await this.app.connect();
       this.connected = true;
+      this.supportsModelContext = Boolean(this.app.getHostCapabilities()?.updateModelContext);
       const ctx = this.app.getHostContext();
       if (ctx?.theme) {
         applyDocumentTheme(ctx.theme);
@@ -658,14 +678,29 @@ class AgentRadarUI {
       const group = svgEl('g', {
         class: 'station-group',
         transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)})`,
+        tabindex: 0,
+        role: 'button',
+        'aria-pressed': 'false',
+        'aria-label': st.label.en,
       });
-      group.addEventListener('click', () => {
-        this.selectedStationFilter = this.selectedStationFilter === st.id ? null : st.id;
-        // Emit a tactile sonar ripple when clicking a station
-        this.spawnSonarRipple(st.id, st.accent, performance.now());
-        this.renderStations();
-        this.renderStationInspector();
-        this.renderFeed();
+      group.addEventListener('click', () => this.toggleStationSelection(st.id));
+      group.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          this.toggleStationSelection(st.id);
+        }
+      });
+
+      const focusRing = svgEl('circle', {
+        class: 'station-focus-ring',
+        cx: 0,
+        cy: 0,
+        r: NODE_RADIUS + 4.5,
+        fill: 'none',
+        stroke: 'var(--accent-info)',
+        'stroke-width': 2,
+        'stroke-dasharray': '3 2',
+        opacity: 0,
       });
 
       // Phosphor afterglow halo illuminated whenever the radar sweep beam crosses this station
@@ -764,6 +799,7 @@ class AgentRadarUI {
       const orbitsGroup = svgEl('g');
 
       group.appendChild(phosphorHalo);
+      group.appendChild(focusRing);
       group.appendChild(errorRing);
       group.appendChild(activeSpin);
       group.appendChild(orbitsGroup);
@@ -853,7 +889,20 @@ class AgentRadarUI {
     });
     this.hubModelText.textContent = 'auto';
 
+    const hubFocusRing = svgEl('circle', {
+      class: 'hub-focus-ring',
+      cx: 0,
+      cy: 0,
+      r: RING_RADIUS + 5.5,
+      fill: 'none',
+      stroke: 'var(--accent-info)',
+      'stroke-width': 2,
+      'stroke-dasharray': '4 2.5',
+      opacity: 0,
+    });
+
     this.layerHub.appendChild(this.hubPulseHalo);
+    this.layerHub.appendChild(hubFocusRing);
     this.layerHub.appendChild(ringTrack);
     this.layerHub.appendChild(this.hubRingProgress);
     this.layerHub.appendChild(hubCore);
@@ -862,6 +911,128 @@ class AgentRadarUI {
     this.layerHub.appendChild(this.hubModelText);
 
     this.layerHub.addEventListener('click', () => this.triggerInteractiveRadarPing());
+    this.layerHub.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        this.triggerInteractiveRadarPing();
+      }
+    });
+  }
+
+  private initReducedMotionObserver(): void {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.systemReducedMotion = mq.matches;
+    document.documentElement.toggleAttribute('data-reduced-motion', mq.matches);
+    const onChange = (ev: MediaQueryListEvent) => {
+      this.systemReducedMotion = ev.matches;
+      this.manualSweepOverride = false;
+      document.documentElement.toggleAttribute('data-reduced-motion', ev.matches);
+      this.renderAll();
+    };
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+    }
+  }
+
+  private isMotionEnabled(): boolean {
+    if (this.manualSweepOverride) {
+      return this.prefs.sweepEnabled !== false;
+    }
+    if (this.systemReducedMotion) {
+      return false;
+    }
+    return this.prefs.sweepEnabled !== false;
+  }
+
+  private toggleStationSelection(stationId: StationId): void {
+    const meta = COORDS_BY_ID[stationId].meta;
+    this.selectedStationFilter = this.selectedStationFilter === stationId ? null : stationId;
+    if (this.isMotionEnabled()) {
+      this.spawnSonarRipple(stationId, meta.accent, performance.now());
+    }
+    this.renderStations();
+    this.renderStationInspector();
+    this.renderFeed();
+  }
+
+  private buildSanitizedModelContextMarkdown(): string {
+    const snap = this.latestLiveSnapshot ?? this.snapshot;
+    const ctx = snap?.context;
+    const budget = this.prefs.tokenBudget;
+    const total = ctx?.totalContextTokens ?? 0;
+    const pct = Math.round((total / budget) * 100);
+    const shortId = snap?.activeConversationId ? snap.activeConversationId.slice(0, 8) : 'none';
+    const model = ctx?.model ?? 'auto';
+    const status = snap?.status ?? 'idle';
+
+    const stationLines = STATIONS.map((st) => {
+      const s = snap?.stations[st.id];
+      const calls = s?.count ?? 0;
+      const errs = s?.errorCount ?? 0;
+      if (calls === 0 && errs === 0) return null;
+      const avg =
+        s && s.completedDurationCount > 0
+          ? formatDuration(s.totalDurationMs / s.completedDurationCount)
+          : '—';
+      const tot = s && s.totalDurationMs > 0 ? formatDuration(s.totalDurationMs) : '—';
+      const errNote = errs > 0 ? `, errors=${errs}` : '';
+      return `- ${st.label.en}: ${calls} calls (avg ${avg}, total ${tot}${errNote})`;
+    }).filter((line): line is string => Boolean(line));
+
+    const activeOrbits = snap?.orbitingSubagents ?? [];
+    const recentOrbits = snap?.recentSubagents ?? [];
+    const satMap = new Map<string, SubagentOrbitItem>();
+    for (const o of activeOrbits) satMap.set(o.callId, { ...o, status: 'running' });
+    for (const r of recentOrbits) {
+      if (!satMap.has(r.callId)) satMap.set(r.callId, r);
+    }
+    const satLines = Array.from(satMap.values())
+      .slice(0, 6)
+      .map((sat) => {
+        const kind = sat.subagentType ?? 'custom';
+        const dur = sat.durationMs ? ` (${formatDuration(sat.durationMs)})` : '';
+        return `- [${kind}] ${sat.role}: ${sat.status ?? 'running'}${dur}`;
+      });
+
+    return [
+      '---',
+      'source: agent-radar',
+      `session: ${shortId}`,
+      `status: ${status}`,
+      `model: ${model}`,
+      `context-saturation: ${pct}% (${formatCompactTokens(total)} / ${budget === 1000000 ? '1M' : '200k'})`,
+      `tokens-breakdown: input=${ctx?.inputTokens ?? 0}, cached=${ctx?.cacheReadTokens ?? 0}, output=${ctx?.outputTokens ?? 0}, steps=${ctx?.stepCount ?? 0}`,
+      'privacy: strict-name-only',
+      '---',
+      'Agent Radar Session Diagnostics Summary:',
+      ...(stationLines.length > 0 ? stationLines : ['- No station tool calls recorded yet.']),
+      ...(satLines.length > 0 ? ['Subagent Satellites:', ...satLines] : []),
+    ].join('\n');
+  }
+
+  private async attachRadarSummaryToChat(): Promise<void> {
+    if (!this.connected || !this.supportsModelContext || this.attachState === 'busy') return;
+    if (this.attachResetTimer !== null) {
+      window.clearTimeout(this.attachResetTimer);
+      this.attachResetTimer = null;
+    }
+    this.attachState = 'busy';
+    this.renderChromeText();
+    try {
+      const text = this.buildSanitizedModelContextMarkdown();
+      await this.app.updateModelContext({
+        content: [{ type: 'text', text }],
+      });
+      this.attachState = 'done';
+    } catch {
+      this.attachState = 'error';
+    }
+    this.renderChromeText();
+    this.attachResetTimer = window.setTimeout(() => {
+      this.attachState = 'idle';
+      this.renderChromeText();
+    }, 2400);
   }
 
   /**
@@ -952,21 +1123,41 @@ class AgentRadarUI {
 
     this.hlpClose.addEventListener('click', () => this.closeHelpDrawer());
 
-    this.activeSatellitesBar.addEventListener('click', (ev) => {
-      const pill = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-sat-station]');
+    const activateSatellitePill = (pill: HTMLElement | null) => {
       if (!pill) return;
       const st = pill.getAttribute('data-sat-station') as StationId | null;
       if (st === 'agents' || st === 'browser') {
         this.selectedStationFilter = st;
-        this.spawnSonarRipple(st, COORDS_BY_ID[st].meta.accent, performance.now());
+        if (this.isMotionEnabled()) {
+          this.spawnSonarRipple(st, COORDS_BY_ID[st].meta.accent, performance.now());
+        }
         this.renderStations();
         this.renderStationInspector();
         this.renderFeed();
       }
+    };
+
+    this.activeSatellitesBar.addEventListener('click', (ev) => {
+      activateSatellitePill((ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-sat-station]') ?? null);
+    });
+
+    this.activeSatellitesBar.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        const pill = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-sat-station]') ?? null;
+        if (pill) {
+          ev.preventDefault();
+          activateSatellitePill(pill);
+        }
+      }
+    });
+
+    this.btnAttachCtx.addEventListener('click', () => {
+      void this.attachRadarSummaryToChat();
     });
 
     this.btnSweep.addEventListener('click', async () => {
-      const nextSweep = !(this.prefs.sweepEnabled !== false);
+      const nextSweep = !this.isMotionEnabled();
+      this.manualSweepOverride = true;
       this.prefs.sweepEnabled = nextSweep;
       this.renderAll();
       await this.savePrefs({ sweepEnabled: nextSweep });
@@ -1018,19 +1209,22 @@ class AgentRadarUI {
       await this.pollState();
     });
 
-    this.filterChip.addEventListener('click', () => {
+    const clearStationFilter = () => {
       this.selectedStationFilter = null;
       this.renderStations();
       this.renderStationInspector();
       this.renderFeed();
+    };
+
+    this.filterChip.addEventListener('click', clearStationFilter);
+    this.filterChip.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        clearStationFilter();
+      }
     });
 
-    this.inspClose.addEventListener('click', () => {
-      this.selectedStationFilter = null;
-      this.renderStations();
-      this.renderStationInspector();
-      this.renderFeed();
-    });
+    this.inspClose.addEventListener('click', clearStationFilter);
 
     window.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') {
@@ -1061,13 +1255,26 @@ class AgentRadarUI {
       this.closeHelpDrawer();
     });
 
-    this.feedList.addEventListener('click', (ev) => {
-      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-feed-id]');
+    const activateFeedRow = (target: HTMLElement | null) => {
       if (!target) return;
       const feedId = target.getAttribute('data-feed-id');
       const item = this.snapshot?.recentFeed.find((f) => f.id === feedId);
       if (item) {
         this.openDetailDrawer(item);
+      }
+    };
+
+    this.feedList.addEventListener('click', (ev) => {
+      activateFeedRow((ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-feed-id]') ?? null);
+    });
+
+    this.feedList.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        const row = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-feed-id]') ?? null;
+        if (row) {
+          ev.preventDefault();
+          activateFeedRow(row);
+        }
       }
     });
   }
@@ -1455,19 +1662,21 @@ class AgentRadarUI {
       for (const p of snap.latestPulses) {
         this.seenPulseIds.add(p.id);
       }
-      // On initial open, replay the last 3 pulses + a welcome radar wave so the user
-      // immediately experiences the recent route and target locks!
-      const welcomePulses = snap.latestPulses.slice(-3);
-      welcomePulses.forEach((p, idx) => {
-        this.spawnPulse(p, nowPerf + idx * 140);
-      });
-      if (welcomePulses.length > 0) {
-        this.waves.push({
-          id: `welcome_${nowPerf}`,
-          startedAt: nowPerf,
-          durationMs: 1200,
-          color: '#10b981',
+      if ( this.isMotionEnabled() ) {
+        // On initial open, replay the last 3 pulses + a welcome radar wave so the user
+        // immediately experiences the recent route and target locks!
+        const welcomePulses = snap.latestPulses.slice(-3);
+        welcomePulses.forEach((p, idx) => {
+          this.spawnPulse(p, nowPerf + idx * 140);
         });
+        if (welcomePulses.length > 0) {
+          this.waves.push({
+            id: `welcome_${nowPerf}`,
+            startedAt: nowPerf,
+            durationMs: 1200,
+            color: '#10b981',
+          });
+        }
       }
       this.lastSeenCompletionTs = snap.lastCompletionTs;
       this.initialSeedDone = true;
@@ -1476,18 +1685,22 @@ class AgentRadarUI {
       for (const p of snap.latestPulses) {
         if (!this.seenPulseIds.has(p.id)) {
           this.seenPulseIds.add(p.id);
-          this.spawnPulse(p, nowPerf + delayOffset);
-          delayOffset += 110;
+          if (this.isMotionEnabled()) {
+            this.spawnPulse(p, nowPerf + delayOffset);
+            delayOffset += 110;
+          }
         }
       }
       if (snap.lastCompletionTs > 0 && snap.lastCompletionTs !== this.lastSeenCompletionTs) {
         this.lastSeenCompletionTs = snap.lastCompletionTs;
-        this.waves.push({
-          id: `wave_${snap.lastCompletionTs}`,
-          startedAt: nowPerf,
-          durationMs: 1400,
-          color: '#10b981',
-        });
+        if (this.isMotionEnabled()) {
+          this.waves.push({
+            id: `wave_${snap.lastCompletionTs}`,
+            startedAt: nowPerf,
+            durationMs: 1400,
+            color: '#10b981',
+          });
+        }
       }
     }
 
@@ -1567,9 +1780,28 @@ class AgentRadarUI {
 
   private renderChromeText(): void {
     const t = I18N[this.prefs.lang];
-    const sweepOn = this.prefs.sweepEnabled !== false;
-    this.btnSweep.textContent = sweepOn ? t.sweepOn : t.sweepOff;
+    const sweepOn = this.isMotionEnabled();
+    const isAutoReduced = !sweepOn && this.systemReducedMotion && !this.manualSweepOverride;
+    this.btnSweep.textContent = sweepOn ? t.sweepOn : isAutoReduced ? t.sweepReduced : t.sweepOff;
     this.btnSweep.classList.toggle('is-active', sweepOn);
+    this.btnSweep.setAttribute('aria-pressed', sweepOn ? 'true' : 'false');
+
+    if (this.supportsModelContext) {
+      this.btnAttachCtx.style.display = 'inline-flex';
+      this.btnAttachCtx.title = t.attachHint;
+      this.btnAttachCtx.textContent =
+        this.attachState === 'busy'
+          ? t.attachBusy
+          : this.attachState === 'done'
+            ? t.attachDone
+            : this.attachState === 'error'
+              ? t.attachErr
+              : t.attachBtn;
+      this.btnAttachCtx.classList.toggle('is-attached', this.attachState === 'done');
+      this.btnAttachCtx.classList.toggle('is-error', this.attachState === 'error');
+    } else {
+      this.btnAttachCtx.style.display = 'none';
+    }
 
     this.btnReplay.textContent = this.replayActive ? `● ${this.replaySpeed}×` : t.replayBtn;
     this.btnReplay.classList.toggle('is-replay', this.replayActive);
@@ -1648,8 +1880,14 @@ class AgentRadarUI {
     this.hubRingProgress.setAttribute('stroke', ringColor);
 
     this.hubPctText.textContent = `${pct}%`;
-    this.hubTokensText.textContent = `${formatCompactTokens(total)} / ${budget === 1000000 ? '1M' : '200k'}`;
-    this.hubModelText.textContent = shortenModelName(ctx?.model ?? 'auto');
+    const tokSummary = `${formatCompactTokens(total)} / ${budget === 1000000 ? '1M' : '200k'}`;
+    this.hubTokensText.textContent = tokSummary;
+    const shortModel = shortenModelName(ctx?.model ?? 'auto');
+    this.hubModelText.textContent = shortModel;
+    this.layerHub.setAttribute(
+      'aria-label',
+      `${pct}% context (${tokSummary}, ${shortModel}). ${I18N[this.prefs.lang].hubHint}`,
+    );
 
     this.valInput.textContent = formatCompactTokens(ctx?.inputTokens ?? 0);
     this.valCache.textContent = formatCompactTokens(ctx?.cacheReadTokens ?? 0);
@@ -1766,7 +2004,7 @@ class AgentRadarUI {
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;');
-        return `<span class="sat-pill" data-sat-station="${station}" title="[${kind}] ${safeRole} (${secs}s)">
+        return `<span class="sat-pill" tabindex="0" role="button" data-sat-station="${station}" title="[${kind}] ${safeRole} (${secs}s)">
           <span class="sat-dot" style="background:${color};box-shadow:0 0 6px ${color}"></span>
           <span class="sat-kind" style="color:${color}">${kind}</span>
           <span class="sat-role">${safeRole}</span>
@@ -1810,6 +2048,13 @@ class AgentRadarUI {
       refs.group.setAttribute(
         'opacity',
         this.selectedStationFilter && !isSelected ? '0.45' : '1',
+      );
+      refs.group.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      const t = I18N[this.prefs.lang];
+      const errLabel = hasError ? `, ${state?.errorCount ?? 1} ${t.errors.toLowerCase()}` : '';
+      refs.group.setAttribute(
+        'aria-label',
+        `${st.label[this.prefs.lang]}: ${count} ${t.calls.toLowerCase()}${errLabel}`,
       );
 
       refs.errorRing.setAttribute('opacity', hasError ? '0.9' : '0');
@@ -1888,7 +2133,7 @@ class AgentRadarUI {
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;');
         const safeId = item.id.replace(/"/g, '');
-        return `<div class="feed-row${errClass}" data-feed-id="${safeId}">
+        return `<div class="feed-row${errClass}" tabindex="0" role="button" data-feed-id="${safeId}">
           <div class="feed-left">
             <span class="station-tag" style="background:${item.isError ? '#ef4444' : meta.accent}">${meta.label[this.prefs.lang]}</span>
             <span class="feed-label">${safeLabel}</span>
@@ -1909,7 +2154,7 @@ class AgentRadarUI {
     this.lastFramePerf = nowPerf;
 
     const status = this.snapshot?.status ?? 'idle';
-    const sweepOn = this.prefs.sweepEnabled !== false;
+    const sweepOn = this.isMotionEnabled();
 
     // 1. Azimuthal Radar Sweep & Phosphor Blip Resonance
     if (sweepOn) {
@@ -1965,18 +2210,25 @@ class AgentRadarUI {
     }
 
     // 2. Continuous directional flow along the active Route Trail
-    if (this.trailPath.getAttribute('d')) {
+    if (sweepOn && this.trailPath.getAttribute('d')) {
       const trailSpeed = status === 'idle' ? 14 : 34;
       this.trailDashOffset = (this.trailDashOffset - dtSec * trailSpeed) % 110;
       this.trailPath.setAttribute('stroke-dashoffset', this.trailDashOffset.toFixed(1));
     }
 
     // 3. Breathing Central Hub Halo while Thinking / Active
-    if (status === 'thinking' || status === 'running_tools') {
+    if (sweepOn && (status === 'thinking' || status === 'running_tools')) {
       const breath = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(nowPerf / 260));
       const haloR = RING_RADIUS + 3 + 3.5 * (0.5 + 0.5 * Math.sin(nowPerf / 260));
       this.hubPulseHalo.setAttribute('opacity', breath.toFixed(2));
       this.hubPulseHalo.setAttribute('r', haloR.toFixed(1));
+      this.hubPulseHalo.setAttribute(
+        'stroke',
+        status === 'thinking' ? '#8b5cf6' : '#10b981',
+      );
+    } else if (!sweepOn && (status === 'thinking' || status === 'running_tools')) {
+      this.hubPulseHalo.setAttribute('opacity', '0.42');
+      this.hubPulseHalo.setAttribute('r', (RING_RADIUS + 4).toFixed(1));
       this.hubPulseHalo.setAttribute(
         'stroke',
         status === 'thinking' ? '#8b5cf6' : '#10b981',
@@ -1986,7 +2238,7 @@ class AgentRadarUI {
     }
 
     // 4. Spin active station clock arcs
-    const angle = ((nowPerf / 1000) * 260) % 360;
+    const angle = sweepOn ? ((nowPerf / 1000) * 260) % 360 : 0;
     for (const st of STATIONS) {
       const refs = this.stationNodes.get(st.id);
       if (!refs) continue;
@@ -2065,7 +2317,7 @@ class AgentRadarUI {
 
         const speed = 1.65 + (i % 3) * 0.32;
         const phase = (i * (Math.PI * 2)) / Math.max(1, list.length);
-        const theta = (nowPerf / 1000) * speed + phase;
+        const theta = sweepOn ? (nowPerf / 1000) * speed + phase : -Math.PI / 2 + phase;
         const orbitR = NODE_RADIUS + 9.5 + (i >= 3 ? 6 : 0);
         const ox = Math.cos(theta) * orbitR;
         const oy = Math.sin(theta) * orbitR;

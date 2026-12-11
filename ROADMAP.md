@@ -22,12 +22,12 @@ Este documento organiza a agenda estruturada para os próximos ciclos de evoluç
 - [x] **Satélites Identificados em `Agents` e `Browser`**:
   - Diferenciar visualmente por cor, pílula ativa e tooltip o tipo/papel de cada subagente em órbita (`research`, `browser`, `self`, `image-generator`, `workflow` e workers de `swarm`) nas estações `Agents` e `Browser`, exibindo o tempo decorrido em segundos e o histórico recente no Inspector da estação.
 
-### Etapa 2 — `v0.4.0`: Acessibilidade Completa & Diagnóstico One-Click no Chat
+### Etapa 2 — `v0.4.0`: Acessibilidade Completa & Diagnóstico One-Click no Chat (Concluída)
 **Objetivo:** Polimento de usabilidade universal e integração bidirecional opcional com o chat.
-1. **Suporte a `prefers-reduced-motion` e Navegação por Teclado**:
-   - Pausar automaticamente a rotação contínua quando o sistema operacional solicitar redução de movimento (mantendo os indicadores de estado e contadores), além de foco via `Tab` / `Enter` nas 10 estações.
-2. **Pílula Opcional de Diagnóstico (`app.updateModelContext`)**:
-   - Botão opcional *"Attach Radar Summary"* (visível apenas quando o host anunciar a capability `updateModelContext`) para anexar um resumo enxuto de métricas da sessão ao próximo prompt do usuário com 1 clique.
+- [x] **Suporte a `prefers-reduced-motion` e Navegação por Teclado**:
+  - Pausar automaticamente a rotação contínua quando o sistema operacional solicitar redução de movimento (mantendo os indicadores de estado, contadores e opção de override manual), além de foco completo via `Tab` / `Enter` / `Space` nas 10 estações, núcleo central, pílulas de satélites e feed.
+- [x] **Pílula Opcional de Diagnóstico (`app.updateModelContext`)**:
+  - Botão opcional *"+ Attach Summary" / "+ Anexar Resumo"* (visível apenas quando o host anunciar a capability `updateModelContext`) para anexar um resumo enxuto e sanitizado de métricas da sessão ao próximo prompt do usuário com 1 clique.
 
 ### Etapa 3 — `v0.5.0`: Portabilidade Cross-Platform (macOS, Linux e Windows) & CLI `npx`
 **Objetivo:** Garantir instalação sem atrito em qualquer sistema operacional antes da divulgação pública ampla.

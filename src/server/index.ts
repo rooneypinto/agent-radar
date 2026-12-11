@@ -50,7 +50,7 @@ async function main(): Promise<void> {
   const server = new McpServer(
     {
       name: 'agent-radar',
-      version: '0.3.0',
+      version: '0.4.0',
     },
     {
       capabilities: {

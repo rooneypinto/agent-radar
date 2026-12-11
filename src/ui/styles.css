@@ -366,6 +366,30 @@ body {
 
 .hub-interactive {
   cursor: pointer;
+  outline: none;
+}
+
+.hub-interactive:focus-visible .hub-focus-ring {
+  opacity: 1;
+}
+
+.attach-ctx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.attach-ctx-btn.is-attached {
+  color: var(--accent-ok);
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.attach-ctx-btn.is-error {
+  color: var(--accent-err);
+  border-color: rgba(239, 68, 68, 0.5);
 }
 
 .session-bar {
@@ -407,10 +431,16 @@ body {
 
 .station-group {
   cursor: pointer;
+  outline: none;
 }
 
-.station-group:hover .station-circle {
+.station-group:hover .station-circle,
+.station-group:focus-visible .station-circle {
   stroke-width: 2.6px;
+}
+
+.station-group:focus-visible .station-focus-ring {
+  opacity: 1;
 }
 
 .station-label {
@@ -870,4 +900,36 @@ body {
   font-size: 9.5px;
   color: var(--text-tertiary);
   padding-top: 2px;
+}
+
+/* Keyboard Focus Rings & Reduced Motion Accessibility */
+.ctrl-btn:focus-visible,
+.session-select:focus-visible,
+.sat-pill:focus-visible,
+.filter-chip:focus-visible,
+.replay-scrub:focus-visible {
+  outline: 2px solid var(--accent-info);
+  outline-offset: 1.5px;
+}
+
+.feed-row:focus-visible {
+  outline: 2px solid var(--accent-info);
+  outline-offset: -2px;
+  background: var(--bg-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-pill[data-status='thinking'] .status-dot,
+  .status-pill[data-status='running_tools'] .status-dot,
+  .status-pill[data-status='replay'] .status-dot {
+    animation: none;
+  }
+
+  .detail-drawer,
+  .drawer-backdrop,
+  .ctrl-btn,
+  .feed-row,
+  .sat-pill {
+    transition-duration: 0.01ms !important;
+  }
 }
