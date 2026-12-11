@@ -238,6 +238,116 @@
         border-radius: 7px;
         background: var(--surface);
         font-size: 12px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: background 0.14s, border-color 0.14s;
+      }
+
+      .demo-row:hover {
+        background: var(--surface-2);
+        border-color: rgba(56, 189, 248, 0.35);
+      }
+
+      /* Website Slide-over Detail Drawer */
+      .site-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+        z-index: 90;
+      }
+
+      .site-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .site-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(92vw, 410px);
+        background: var(--surface);
+        border-left: 1px solid var(--border);
+        box-shadow: -18px 0 44px rgba(0, 0, 0, 0.55);
+        transform: translateX(104%);
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .site-drawer.open {
+        transform: translateX(0);
+      }
+
+      .site-drw-hdr {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+      }
+
+      .site-drw-body {
+        padding: 18px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .site-kv-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .site-kv {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+
+      .site-kv-lbl {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--subtle);
+      }
+
+      .site-kv-val {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .code-compare {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 10px 12px;
+        font-family: var(--mono);
+        font-size: 11px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+
+      .code-compare.discarded {
+        border-color: rgba(239, 68, 68, 0.35);
+        color: #fca5a5;
+      }
+
+      .code-compare.persisted {
+        border-color: rgba(16, 185, 129, 0.4);
+        color: #a7f3d0;
       }
 
       .demo-tag {
@@ -392,15 +502,42 @@
 
       <footer>
         <p class="credit-highlight">
-          made by <a href="https://github.com/rooneypinto" target="_blank" rel="noreferrer">Rooney Pinto</a>,
-          code written by his AI agent under his direction
+          Made using Google Antigravity agents, supervised by
+          <a href="https://github.com/rooneypinto" target="_blank" rel="noreferrer">Rooney Pinto</a>.
         </p>
         <p id="t-inspired">
-          Clean-room implementation for Google Antigravity · Conceptually inspired by
-          <a href="https://github.com/alexeyw/lot-map" target="_blank" rel="noreferrer">alexeyw/lot-map</a> · MIT License
+          Clean-room implementation written from scratch for Google Antigravity. Concept inspired by
+          <a href="https://github.com/alexeyw/lot-map" target="_blank" rel="noreferrer">alexeyw/lot-map</a> (MIT License) for Claude Code.
         </p>
       </footer>
     </div>
+
+    <div id="site-backdrop" class="site-backdrop"></div>
+    <aside id="site-drawer" class="site-drawer" aria-hidden="true">
+      <div class="site-drw-hdr">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span id="sdrw-tag" class="demo-tag">Files</span>
+          <span id="sdrw-az" style="font-family:var(--mono);font-size:11px;color:var(--muted)">AZ +18°</span>
+        </div>
+        <button id="sdrw-close" class="btn" style="padding:3px 9px">✕</button>
+      </div>
+      <div class="site-drw-body">
+        <div id="sdrw-cmd" class="code-compare" style="font-size:12.5px;font-weight:600;color:var(--text)"></div>
+        <div id="sdrw-grid" class="site-kv-grid"></div>
+        <div>
+          <div id="sdrw-subs-lbl" class="demo-feed-title">Execution Breakdown</div>
+          <div id="sdrw-subs" style="display:flex;flex-direction:column;gap:5px"></div>
+        </div>
+        <div>
+          <div id="sdrw-raw-lbl" class="demo-feed-title" style="color:#f87171">Raw Hook Input (Discarded in Memory)</div>
+          <div id="sdrw-raw" class="code-compare discarded"></div>
+        </div>
+        <div>
+          <div id="sdrw-safe-lbl" class="demo-feed-title" style="color:#34d399">Name-Only JSONL (Persisted Locally)</div>
+          <div id="sdrw-safe" class="code-compare persisted"></div>
+        </div>
+      </div>
+    </aside>
 
     <script>
       const STATIONS = [
@@ -421,9 +558,9 @@
           eyebrow: 'Google Antigravity Side-Pane Plugin · 100% Local',
           title: 'See your AI agent think, act, and range context in real time.',
           sub: 'Replace long scrolling tool logs with a passive 360° azimuthal radar in your Antigravity side pane. Zero network calls, zero LLM token overhead, strict name-only privacy.',
-          caption: 'Interactive simulator — click any station or press "Simulate Turn" to watch target-lock sonar echoes:',
+          caption: 'Interactive simulator — click any station, telemetry row, or "Simulate Turn":',
           simBtn: 'Simulate Turn',
-          feedHdr: 'Sanitized Telemetry Stream (Name-Only)',
+          feedHdr: 'Sanitized Telemetry Stream (click row to inspect)',
           whyHdr: 'Why "Agent Radar"?',
           p1t: '1. 360° Azimuthal Detection',
           p1b: 'Instead of an infinite vertical log scrolling off-screen, 10 fixed subsystems surround the session hub with rotating radar sweep and phosphor blip echoes.',
@@ -436,9 +573,9 @@
           eyebrow: 'Plugin de Painel Lateral para Google Antigravity · 100% Local',
           title: 'Veja seu agente de IA pensar, agir e medir contexto em tempo real.',
           sub: 'Substitua longos logs lineares por um radar azimutal passivo de 360° no painel lateral do Antigravity. Zero rede, zero tokens consumidos do modelo e privacidade estrita name-only.',
-          caption: 'Simulador interativo — clique em qualquer estação ou em "Simular Turno" para ver os ecos de sonar:',
+          caption: 'Simulador interativo — clique em qualquer estação, item do fluxo ou em "Simular Turno":',
           simBtn: 'Simular Turno',
-          feedHdr: 'Fluxo de Telemetria Sanitizada (Name-Only)',
+          feedHdr: 'Fluxo de Telemetria Sanitizada (clique para detalhar)',
           whyHdr: 'Por que "Agent Radar"?',
           p1t: '1. Detecção Azimutal em 360°',
           p1b: 'Em vez de uma lista infinita rolando para fora da tela, 10 setores fixos cercam o núcleo da sessão com feixe de varredura contínuo e ecos de fósforo.',
@@ -498,11 +635,51 @@
       const pulses = [];
       const ripples = [];
       const feed = [
-        { st: 'files', cmd: 'edit src/ui/main.ts ×2', ms: '21ms' },
-        { st: 'shell', cmd: 'npm test', ms: '1.1s' },
-        { st: 'skills', cmd: 'skill:mcp-app-development', ms: '9ms' },
-        { st: 'agents', cmd: 'Codebase-Researcher', ms: '2.9s' },
-        { st: 'network', cmd: 'antigravity.google', ms: '340ms' },
+        {
+          st: 'files',
+          tool: 'edit_file',
+          cmd: 'edit src/ui/main.ts ×2',
+          ms: '21ms',
+          step: '#14',
+          subs: ['edit src/ui/main.ts (12ms)', 'edit src/ui/styles.css (9ms)'],
+          raw: '{"Path":"/Users/rooney/secret-project/src/ui/main.ts","Replacement":"<420 lines of source code omitted>"}',
+        },
+        {
+          st: 'shell',
+          tool: 'run_command',
+          cmd: 'npm test',
+          ms: '1.1s',
+          step: '#15',
+          subs: ['npm test (1.1s)'],
+          raw: '{"CommandLine":"API_TOKEN=sk-secret-9981 npm test -- --reporter=dot"}',
+        },
+        {
+          st: 'skills',
+          tool: 'read_file',
+          cmd: 'skill:mcp-app-development',
+          ms: '9ms',
+          step: '#12',
+          subs: ['skill:mcp-app-development (9ms)'],
+          raw: '{"Path":"/Users/rooney/.gemini/antigravity/builtin/skills/mcp-app-development/SKILL.md"}',
+        },
+        {
+          st: 'agents',
+          tool: 'invoke_subagent',
+          cmd: 'Codebase-Researcher',
+          ms: '2.9s',
+          step: '#11',
+          subs: ['Codebase-Researcher (2.9s)'],
+          raw: '{"TypeName":"research","Role":"Codebase Researcher","Prompt":"<internal instructions omitted>"}',
+        },
+        {
+          st: 'network',
+          tool: 'read_url_content',
+          cmd: 'antigravity.google',
+          ms: '340ms',
+          step: '#9',
+          subs: ['antigravity.google (340ms)'],
+          raw: '{"Url":"https://antigravity.google/docs/plugins.md?session_token=secret123"}',
+        },
       ];
 
       STATIONS.forEach((s) => {
@@ -539,16 +716,80 @@
       hubG.appendChild(tokT);
       svg.appendChild(hubG);
 
+      const siteDrawer = document.getElementById('site-drawer');
+      const siteBackdrop = document.getElementById('site-backdrop');
+
+      function openSiteDrawer(item) {
+        const m = stationRefs[item.st].meta;
+        document.getElementById('sdrw-tag').textContent = m[lang];
+        document.getElementById('sdrw-tag').style.background = m.color;
+        document.getElementById('sdrw-az').textContent = `AZ ${m.deg >= 0 ? '+' : ''}${m.deg}°`;
+        document.getElementById('sdrw-cmd').textContent = item.cmd;
+
+        const isPt = lang === 'pt';
+        const kv = [
+          ['Tool / Hook', item.tool || 'hook_event'],
+          [isPt ? 'Latência' : 'Latency', item.ms],
+          [isPt ? 'Passo' : 'Step', item.step || '#16'],
+          [isPt ? 'Modelo' : 'Model', 'g-4-carbon'],
+        ];
+        document.getElementById('sdrw-grid').innerHTML = kv
+          .map(([k, v]) => `<div class="site-kv"><div class="site-kv-lbl">${k}</div><div class="site-kv-val">${v}</div></div>`)
+          .join('');
+
+        document.getElementById('sdrw-subs-lbl').textContent = isPt ? 'Desmembramento da Execução' : 'Execution Breakdown';
+        const subs = item.subs || [`${item.cmd} (${item.ms})`];
+        document.getElementById('sdrw-subs').innerHTML = subs
+          .map((s) => `<div class="demo-row" style="cursor:default"><span class="demo-cmd">${s}</span></div>`)
+          .join('');
+
+        document.getElementById('sdrw-raw-lbl').textContent = isPt
+          ? 'Input Bruto no Hook (Descartado em Memória)'
+          : 'Raw Hook Input (Discarded in Memory)';
+        document.getElementById('sdrw-raw').textContent =
+          item.raw || `{"tool":"${item.tool || item.st}","rawPayload":"<stripped before disk write>"}`;
+
+        document.getElementById('sdrw-safe-lbl').textContent = isPt
+          ? 'JSONL Name-Only (Gravado Localmente)'
+          : 'Name-Only JSONL (Persisted Locally)';
+        document.getElementById('sdrw-safe').textContent = JSON.stringify(
+          { station: item.st, toolName: item.tool || 'hook', label: item.cmd, durationMs: item.ms },
+          null,
+          2,
+        );
+
+        siteDrawer.classList.add('open');
+        siteBackdrop.classList.add('open');
+      }
+
+      function closeSiteDrawer() {
+        siteDrawer.classList.remove('open');
+        siteBackdrop.classList.remove('open');
+      }
+
+      document.getElementById('sdrw-close').addEventListener('click', closeSiteDrawer);
+      siteBackdrop.addEventListener('click', closeSiteDrawer);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeSiteDrawer();
+      });
+
       function renderFeed() {
-        rowsEl.innerHTML = feed.slice(0, 6).map((f) => {
+        rowsEl.innerHTML = feed.slice(0, 6).map((f, idx) => {
           const m = stationRefs[f.st].meta;
-          return `<div class="demo-row">
+          return `<div class="demo-row" data-idx="${idx}">
             <span class="demo-tag" style="background:${m.color}">${m[lang]}</span>
             <span class="demo-cmd">${f.cmd}</span>
-            <span class="demo-ms">${f.ms}</span>
+            <span class="demo-ms">${f.ms} ›</span>
           </div>`;
         }).join('');
       }
+
+      rowsEl.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-idx]');
+        if (!row) return;
+        const item = feed[Number(row.getAttribute('data-idx'))];
+        if (item) openSiteDrawer(item);
+      });
 
       function firePulse(s, cmd, ms, delay = 0) {
         const start = performance.now() + delay;

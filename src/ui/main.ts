@@ -5,6 +5,7 @@ import {
 } from '@modelcontextprotocol/ext-apps';
 import {
   STATIONS,
+  type ActivityFeedItem,
   type RadarPrefs,
   type RadarStateSnapshot,
   type StationId,
@@ -33,7 +34,19 @@ const I18N = {
     avgTime: 'Avg Time',
     totalTime: 'Total Time',
     errors: 'Errors',
-    recentActivity: 'Recent Activity',
+    drwTool: 'Tool / Hook',
+    drwDuration: 'Latency',
+    drwStep: 'Step',
+    drwTime: 'Timestamp',
+    drwModel: 'Model',
+    drwStatus: 'Status',
+    drwOk: 'Completed',
+    drwErr: 'Error / Failed',
+    drwCallsInGroup: 'Execution Breakdown',
+    drwPrivTitle: 'Name-Only Privacy Boundary',
+    drwPrivDesc:
+      'Raw arguments, file contents, env secrets, full user paths, and URL query strings were stripped in-memory before recording this telemetry event.',
+    recentActivity: 'Recent Activity (click row to inspect)',
     waiting: 'Scanning for agent telemetry… (click center hub to ping)',
     privacy: '100% Local · Passive Radar · Name-Only Telemetry',
     hubHint: 'Click hub to emit a test radar ping',
@@ -62,7 +75,19 @@ const I18N = {
     avgTime: 'Tempo Médio',
     totalTime: 'Tempo Total',
     errors: 'Erros',
-    recentActivity: 'Atividade Recente',
+    drwTool: 'Tool / Hook',
+    drwDuration: 'Latência',
+    drwStep: 'Passo',
+    drwTime: 'Horário Exato',
+    drwModel: 'Modelo',
+    drwStatus: 'Status',
+    drwOk: 'Concluído',
+    drwErr: 'Erro / Falha',
+    drwCallsInGroup: 'Desmembramento da Execução',
+    drwPrivTitle: 'Fronteira de Privacidade Name-Only',
+    drwPrivDesc:
+      'Argumentos brutos, conteúdos de arquivos, segredos de ambiente, caminhos completos e parâmetros de URL foram descartados em memória antes de gravar este evento.',
+    recentActivity: 'Atividade Recente (clique para detalhar)',
     waiting: 'Varrendo telemetria do agente… (clique no centro para testar ping)',
     privacy: '100% Local · Radar Passivo · Telemetria Sanitizada',
     hubHint: 'Clique no núcleo central para disparar um ping de radar',
@@ -226,6 +251,7 @@ class AgentRadarUI {
   private userInitializedLang = false;
   private selectedConversationId = '';
   private selectedStationFilter: StationId | null = null;
+  private activeDrawerItem: ActivityFeedItem | null = null;
 
   private seenPulseIds = new Set<string>();
   private initialSeedDone = false;
@@ -291,6 +317,18 @@ class AgentRadarUI {
   private readonly inspValAvg = document.getElementById('insp-val-avg')!;
   private readonly inspValTotal = document.getElementById('insp-val-total')!;
   private readonly inspValErrors = document.getElementById('insp-val-errors')!;
+
+  private readonly drawerBackdrop = document.getElementById('drawer-backdrop')!;
+  private readonly detailDrawer = document.getElementById('detail-drawer')!;
+  private readonly drwClose = document.getElementById('drw-close')!;
+  private readonly drwStationTag = document.getElementById('drw-station-tag')!;
+  private readonly drwAzimuth = document.getElementById('drw-azimuth')!;
+  private readonly drwMainLabel = document.getElementById('drw-main-label')!;
+  private readonly drwMetaGrid = document.getElementById('drw-meta-grid')!;
+  private readonly drwSubitemsTitle = document.getElementById('drw-subitems-title')!;
+  private readonly drwSubitemsList = document.getElementById('drw-subitems-list')!;
+  private readonly drwPrivTitle = document.getElementById('drw-priv-title')!;
+  private readonly drwPrivDesc = document.getElementById('drw-priv-desc')!;
 
   // Persistent SVG refs for smooth 60fps animation
   private sweepGroup!: SVGGElement;
@@ -780,13 +818,102 @@ class AgentRadarUI {
     });
 
     window.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape' && this.selectedStationFilter) {
-        this.selectedStationFilter = null;
-        this.renderStations();
-        this.renderStationInspector();
-        this.renderFeed();
+      if (ev.key === 'Escape') {
+        if (this.activeDrawerItem) {
+          this.closeDetailDrawer();
+          return;
+        }
+        if (this.selectedStationFilter) {
+          this.selectedStationFilter = null;
+          this.renderStations();
+          this.renderStationInspector();
+          this.renderFeed();
+        }
       }
     });
+
+    this.drwClose.addEventListener('click', () => this.closeDetailDrawer());
+    this.drawerBackdrop.addEventListener('click', () => this.closeDetailDrawer());
+
+    this.feedList.addEventListener('click', (ev) => {
+      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-feed-id]');
+      if (!target) return;
+      const feedId = target.getAttribute('data-feed-id');
+      const item = this.snapshot?.recentFeed.find((f) => f.id === feedId);
+      if (item) {
+        this.openDetailDrawer(item);
+      }
+    });
+  }
+
+  private openDetailDrawer(item: ActivityFeedItem): void {
+    this.activeDrawerItem = item;
+    this.renderDetailDrawer();
+    this.detailDrawer.classList.add('is-open');
+    this.detailDrawer.setAttribute('aria-hidden', 'false');
+    this.drawerBackdrop.classList.add('is-open');
+  }
+
+  private closeDetailDrawer(): void {
+    this.activeDrawerItem = null;
+    this.detailDrawer.classList.remove('is-open');
+    this.detailDrawer.setAttribute('aria-hidden', 'true');
+    this.drawerBackdrop.classList.remove('is-open');
+  }
+
+  private renderDetailDrawer(): void {
+    const item = this.activeDrawerItem;
+    if (!item) return;
+    const t = I18N[this.prefs.lang];
+    const meta = COORDS_BY_ID[item.station].meta;
+
+    this.drwStationTag.textContent = meta.label[this.prefs.lang];
+    this.drwStationTag.style.background = item.isError ? '#ef4444' : meta.accent;
+    const sign = meta.angleDeg >= 0 ? '+' : '';
+    this.drwAzimuth.textContent = `AZ ${sign}${meta.angleDeg}°`;
+    this.drwMainLabel.textContent = item.label;
+
+    const d = new Date(item.ts);
+    const pad = (n: number, len = 2) => String(n).padStart(len, '0');
+    const exactTime = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+    const toolOrHook = item.toolName || item.hookEvent || item.phase;
+    const stepStr = typeof item.stepIdx === 'number' ? `#${item.stepIdx}` : '—';
+    const modelStr = shortenModelName(item.modelName || this.snapshot?.context.model || 'auto');
+    const statusStr = item.isError ? t.drwErr : t.drwOk;
+
+    const cells: Array<[string, string]> = [
+      [t.drwTool, toolOrHook],
+      [t.drwDuration, formatDuration(item.durationMs)],
+      [t.drwStep, stepStr],
+      [t.drwTime, exactTime],
+      [t.drwModel, modelStr],
+      [t.drwStatus, statusStr],
+    ];
+
+    this.drwMetaGrid.innerHTML = cells
+      .map(
+        ([lbl, val]) => `<div class="drawer-meta-item">
+          <span class="metric-label">${lbl}</span>
+          <span class="drawer-meta-val">${val.replace(/</g, '&lt;')}</span>
+        </div>`,
+      )
+      .join('');
+
+    this.drwSubitemsTitle.textContent = `${t.drwCallsInGroup} (${item.subItems?.length ?? 1})`;
+    const subs = item.subItems && item.subItems.length > 0 ? item.subItems : [item];
+    this.drwSubitemsList.innerHTML = subs
+      .map((sub) => {
+        const sLbl = sub.label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const sDur = formatDuration(sub.durationMs);
+        return `<div class="drawer-subrow">
+          <span>${sLbl}</span>
+          <span style="color:var(--text-tertiary)">${sDur}</span>
+        </div>`;
+      })
+      .join('');
+
+    this.drwPrivTitle.textContent = t.drwPrivTitle;
+    this.drwPrivDesc.textContent = t.drwPrivDesc;
   }
 
   private async savePrefs(partial: Partial<RadarPrefs>): Promise<void> {
@@ -955,6 +1082,11 @@ class AgentRadarUI {
     this.renderStationInspector();
     this.renderTrail();
     this.renderFeed();
+    if (this.activeDrawerItem) {
+      const updated = this.snapshot?.recentFeed.find((f) => f.id === this.activeDrawerItem?.id);
+      if (updated) this.activeDrawerItem = updated;
+      this.renderDetailDrawer();
+    }
   }
 
   private renderChromeText(): void {
@@ -1189,7 +1321,8 @@ class AgentRadarUI {
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;');
-        return `<div class="feed-row${errClass}">
+        const safeId = item.id.replace(/"/g, '');
+        return `<div class="feed-row${errClass}" data-feed-id="${safeId}">
           <div class="feed-left">
             <span class="station-tag" style="background:${item.isError ? '#ef4444' : meta.accent}">${meta.label[this.prefs.lang]}</span>
             <span class="feed-label">${safeLabel}</span>
@@ -1198,6 +1331,7 @@ class AgentRadarUI {
           <div class="feed-right">
             ${durHtml}
             <span class="feed-time">${formatRelativeTime(item.ts, now)}</span>
+            <span class="feed-chevron">›</span>
           </div>
         </div>`;
       })
