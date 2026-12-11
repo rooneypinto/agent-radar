@@ -3,9 +3,9 @@
 This file preserves complete architectural and operational context across Antigravity sessions (and after `/compact`) so future turns can resume work immediately without re-deriving design decisions.
 
 ## 1. Project Identity & Repository
-- **Plugin Name**: `agent-radar` (**Agent Radar**, current version `0.3.0`)
+- **Plugin Name**: `agent-radar` (**Agent Radar**, current version `0.3.0` / `0.3.1` docs & guide update)
 - **GitHub Repository**: `https://github.com/rooneypinto/agent-radar` (currently **Private** until `v1.0.0` public launch)
-- **Showcase Website**: `docs/index.html` (GitHub Pages ready for `https://rooneypinto.github.io/agent-radar/`)
+- **Showcase Website**: `docs/index.html` — directly linked inside the repository and ready for **GitHub Pages** (`Branch: main`, `Folder: /docs` -> `https://rooneypinto.github.io/agent-radar/`, bidirectional links with `README.md` and `plugin.json`)
 - **Local Install Target**: `~/.gemini/config/plugins/agent-radar/` (deployed via `npm run install:plugin`)
 - **Official Authorship Credit**:
   `Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.`
@@ -22,7 +22,7 @@ This file preserves complete architectural and operational context across Antigr
    - Registered as **`aux_pane` only** (side-pane `+` -> **Agent Radar**, plus `/agent-radar` skill calling `open_agent_radar` on `agent-radar_server`).
    - App-only tools (`_meta.ui.visibility: ["app"]`): `app_get_state`, `app_save_prefs`, `app_reset_session` — invisible to the LLM, consuming **0 model tokens**.
    - **Plugin Data Path**: Antigravity uses `~/.gemini/antigravity/plugin_data/agent-radar` (and `~/.gemini/codenotch-bridge/plugin_data/agent-radar` in bridge surfaces). `RadarStateStore` guards against unexpanded `${PLUGIN_DATA}` strings and checks fallback `plugin_data` directories automatically.
-   - **Exact Context Ring**: Incrementally tails `transcript.jsonl` by byte offset to extract `input_tokens + cache_read_tokens + output_tokens` and `model`.
+   - **Exact Context Ring & User Guide (`?`)**: Incrementally tails `transcript.jsonl` by byte offset to extract `input_tokens + cache_read_tokens + output_tokens` and `model`. Center gauge displays `%` saturation + `Current Occupied Context / Reference Scale (200k or 1M)` (measuring the open conversation's context memory, distinct from the user's 5-hour account quota). Full bilingual (`EN`/`PT`) user guide is documented in `README.md`, `docs/index.html`, and the in-app `?` Quick Guide slide-over drawer.
    - **Prebuilt Bundles Committed**: `dist/server.mjs`, `dist/app.html` (single-file HTML for `default-src 'none'` CSP), and `hooks/observe.mjs` are committed in Git so `git clone` into `~/.gemini/config/plugins/agent-radar` works with zero build step.
 
 3. **GitHub Actions CI Note**:
