@@ -22100,16 +22100,7 @@ var RadarStateStore = class {
           trail.push(ev.station);
           if (trail.length > 9) trail.shift();
         }
-        if (ev.phase === "start" && ev.callId) {
-          inFlight.set(ev.callId, { event: ev });
-          if (ev.isSubagent) {
-            orbitingMap.set(ev.callId, {
-              callId: ev.callId,
-              role: ev.label,
-              startedAt: ev.ts
-            });
-          }
-        }
+        let createdFeedItem;
         const stepKey = `${ev.station}:${ev.stepIdx ?? Math.floor(ev.ts / 350)}`;
         const prevPulse = pulseBuckets[pulseBuckets.length - 1];
         if (prevPulse && prevPulse.station === ev.station && (prevPulse.stepKey === stepKey || Math.abs(ev.ts - prevPulse.ts) <= 300)) {
@@ -22122,6 +22113,7 @@ var RadarStateStore = class {
             prevFeed.multiplier = prevPulse.multiplier;
             prevFeed.label = ev.label;
             prevFeed.ts = ev.ts;
+            createdFeedItem = prevFeed;
           }
         } else {
           const fromNode = ev.station === "you" ? "you" : "hub";
@@ -22137,29 +22129,63 @@ var RadarStateStore = class {
             multiplier: 1,
             isError: Boolean(ev.isError)
           });
-          recentFeed.push({
+          createdFeedItem = {
             id: `f_${i}_${ev.ts}`,
+            callId: ev.callId,
             ts: ev.ts,
             station: ev.station,
             phase: ev.phase,
             label: ev.label,
             isError: ev.isError,
             multiplier: 1
-          });
+          };
+          recentFeed.push(createdFeedItem);
+        }
+        if (ev.phase === "start" && ev.callId) {
+          inFlight.set(ev.callId, { event: ev, feedItem: createdFeedItem });
+          if (ev.isSubagent) {
+            orbitingMap.set(ev.callId, {
+              callId: ev.callId,
+              role: ev.label,
+              startedAt: ev.ts
+            });
+          }
         }
       } else if (ev.phase === "end") {
         st.lastTs = ev.ts;
         if (ev.callId) {
+          const started = inFlight.get(ev.callId);
+          if (started && ev.ts >= started.event.ts) {
+            const dur = Math.max(1, ev.ts - started.event.ts);
+            st.totalDurationMs += dur;
+            st.completedDurationCount++;
+            st.lastDurationMs = dur;
+            if (started.feedItem) {
+              started.feedItem.durationMs = (started.feedItem.durationMs ?? 0) + dur;
+            }
+          }
           inFlight.delete(ev.callId);
           orbitingMap.delete(ev.callId);
         } else if (ev.station === "model") {
-          for (const key of inFlight.keys()) {
-            if (key.startsWith("model_")) inFlight.delete(key);
+          for (const [key, started] of inFlight.entries()) {
+            if (key.startsWith("model_")) {
+              if (ev.ts >= started.event.ts) {
+                const dur = Math.max(1, ev.ts - started.event.ts);
+                st.totalDurationMs += dur;
+                st.completedDurationCount++;
+                st.lastDurationMs = dur;
+                if (started.feedItem) {
+                  started.feedItem.durationMs = dur;
+                }
+              }
+              inFlight.delete(key);
+            }
           }
         }
       }
       if (ev.isError) {
         st.hasError = true;
+        st.errorCount++;
         recentFeed.push({
           id: `err_${i}_${ev.ts}`,
           ts: ev.ts,
@@ -22237,6 +22263,9 @@ var RadarStateStore = class {
         id,
         count: 0,
         activeCount: 0,
+        errorCount: 0,
+        totalDurationMs: 0,
+        completedDurationCount: 0,
         lastLabel: "",
         lastTs: 0,
         hasError: false
@@ -22509,7 +22538,7 @@ async function main() {
   const server = new McpServer(
     {
       name: "agent-radar",
-      version: "0.1.0"
+      version: "0.2.0"
     },
     {
       capabilities: {

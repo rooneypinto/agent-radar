@@ -140,6 +140,10 @@ export interface StationState {
   id: StationId;
   count: number;
   activeCount: number;
+  errorCount: number;
+  totalDurationMs: number;
+  completedDurationCount: number;
+  lastDurationMs?: number;
   lastLabel: string;
   lastTs: number;
   hasError: boolean;
@@ -160,10 +164,12 @@ export interface SubagentOrbitItem {
 
 export interface ActivityFeedItem {
   id: string;
+  callId?: string;
   ts: number;
   station: StationId;
   phase: RadarEventPhase;
   label: string;
+  durationMs?: number;
   isError?: boolean;
   multiplier?: number;
 }

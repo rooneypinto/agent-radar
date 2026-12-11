@@ -110,7 +110,10 @@ test('MCP server aggregates parallel pulses, orbiting subagents, error states, a
   assert.equal(snap.context.totalContextTokens, 151500); // 12000 + 138000 + 1500
   assert.equal(snap.context.model, 'gemini-4-carbon-medium');
   assert.equal(snap.stations.files.count, 2);
+  assert.ok(snap.stations.files.completedDurationCount >= 2);
+  assert.ok(snap.stations.files.totalDurationMs >= 2);
   assert.equal(snap.stations.shell.hasError, true);
+  assert.equal(snap.stations.shell.errorCount, 1);
   assert.equal(snap.orbitingSubagents.length, 1);
   assert.equal(snap.orbitingSubagents[0].role, 'Codebase-Researcher');
 
