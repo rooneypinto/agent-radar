@@ -3,7 +3,7 @@
 This file preserves complete architectural and operational context across Antigravity sessions (and after `/compact`) so future turns can resume work immediately without re-deriving design decisions.
 
 ## 1. Project Identity & Repository
-- **Plugin Name**: `agent-radar` (**Agent Radar**, current version `0.3.0` / `0.3.1` docs & guide update)
+- **Plugin Name**: `agent-radar` (**Agent Radar**, current version `0.4.0`)
 - **GitHub Repository**: `https://github.com/rooneypinto/agent-radar` (currently **Private** until `v1.0.0` public launch)
 - **Showcase Website**: `docs/index.html` — directly linked inside the repository and ready for **GitHub Pages** (`Branch: main`, `Folder: /docs` -> `https://rooneypinto.github.io/agent-radar/`, bidirectional links with `README.md` and `plugin.json`)
 - **Local Install Target**: `~/.gemini/config/plugins/agent-radar/` (deployed via `npm run install:plugin`)
@@ -30,6 +30,6 @@ This file preserves complete architectural and operational context across Antigr
 
 ## 3. Next Scheduled Roadmap Milestones (see `ROADMAP.md`)
 - **Stage 1 (`v0.3.0`) — DONE**: Session Replay mode (`2×`/`4×`/`8×` timeline playback + scrubber for `/goal` runs) + identified subagent role satellites (`research`, `browser`, `self`, `image-generator`, `workflow`, `swarm`) orbiting `Agents` & `Browser` across async `fullyIdle: false` turns.
-- **Stage 2 (`v0.4.0`) — NEXT**: `prefers-reduced-motion` + full keyboard navigation (`Tab`/`Enter`) + optional `app.updateModelContext()` session diagnostics pill.
-- **Stage 3 (`v0.5.0`)**: Windows `.cmd` / cross-platform wrappers + `npx github:rooneypinto/agent-radar install` 1-line CLI.
+- **Stage 2 (`v0.4.0`) — DONE**: `prefers-reduced-motion` + full keyboard navigation (`Tab`/`Enter`/`Space` with SVG focus rings and ARIA labels) + optional `app.updateModelContext()` session diagnostics pill (`+ Attach Summary` / `+ Anexar Resumo`).
+- **Stage 3 (`v0.5.0`) — NEXT**: Windows `.cmd` / cross-platform wrappers + `npx github:rooneypinto/agent-radar install` 1-line CLI.
 - **Stage 4 (`v1.0.0`)**: Switch repo to Public, enable GitHub Pages (`main` / `/docs`), cut `v1.0.0` release, and submit to Antigravity Marketplace.

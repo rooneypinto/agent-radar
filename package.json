@@ -1,6 +1,6 @@
 {
   "name": "agent-radar-antigravity-plugin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Local-only live radial session visualizer plugin (Agent Radar) for Google Antigravity, inspired by lot-map.",

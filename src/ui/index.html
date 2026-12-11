@@ -30,6 +30,14 @@
         <select id="session-select" class="session-select" aria-label="Active session">
           <option value="">Auto (Latest Session)</option>
         </select>
+        <button
+          id="btn-attach-ctx"
+          class="ctrl-btn attach-ctx-btn"
+          style="display: none"
+          title="Attach sanitized radar session summary to next chat prompt"
+        >
+          + Attach Summary
+        </button>
       </div>
 
       <div id="replay-bar" class="replay-bar" style="display: none">
@@ -54,7 +62,7 @@
           class="radar-svg"
           viewBox="-235 -230 470 465"
           xmlns="http://www.w3.org/2000/svg"
-          role="img"
+          role="group"
           aria-label="Agent Radar radial activity map"
         >
           <defs>
@@ -90,8 +98,8 @@
           <g id="layer-pulses"></g>
           <!-- 10 peripheral stations + orbiting subagents -->
           <g id="layer-stations"></g>
-          <!-- Central hub + context saturation ring (click to ping!) -->
-          <g id="layer-hub" class="hub-interactive"></g>
+          <!-- Central hub + context saturation ring (click or Enter/Space to ping!) -->
+          <g id="layer-hub" class="hub-interactive" tabindex="0" role="button" aria-label="Context saturation hub"></g>
         </svg>
         <div id="active-satellites-bar" class="satellites-bar" style="display: none"></div>
       </section>
@@ -155,7 +163,7 @@
       <section class="feed-card">
         <div class="feed-header">
           <span id="feed-title">Recent Activity</span>
-          <span id="filter-chip" class="filter-chip" style="display: none"></span>
+          <span id="filter-chip" class="filter-chip" tabindex="0" role="button" style="display: none"></span>
         </div>
         <div id="feed-list" class="feed-list">
           <div class="empty-feed">Waiting for agent activity…</div>

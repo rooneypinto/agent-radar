@@ -85,10 +85,11 @@ Whenever Antigravity spawns background subagents, workflows, or swarm workers, o
 
 ### 4. Controls & Interactive Inspection
 - **`Replay 4×`**: Replays up to 160 chronological pulses of the selected session at `2×`, `4×`, or `8×` speed (compressing long idle pauses between user turns), with a draggable timeline scrubber, *Pause/Resume*, and **`Live`** (`Esc`) to return to live monitoring.
-- **Click Any Station**: Opens the **Station Performance Inspector** (total calls, average latency, cumulative time, errors, and subagent satellite history) and filters the activity feed (`Esc` to clear).
-- **Click Any Activity Row**: Opens the **Slide-Over Telemetry Event Detail Drawer** showing native tool/hook name, exact azimuth (`AZ +18°`), millisecond timestamp, parallel `×N` call breakdown, and privacy boundary proof.
-- **Click the Center Hub**: Fires an interactive test radar ping across active stations anytime.
-- **`?` Button**: Opens the bilingual (`EN` / `PT`) quick-reference guide directly inside the side pane.
+- **Click or `Tab` + `Enter` Any Station**: Opens the **Station Performance Inspector** (total calls, average latency, cumulative time, errors, and subagent satellite history) and filters the activity feed (`Esc` to clear).
+- **Click or `Enter` Any Activity Row**: Opens the **Slide-Over Telemetry Event Detail Drawer** showing native tool/hook name, exact azimuth (`AZ +18°`), millisecond timestamp, parallel `×N` call breakdown, and privacy boundary proof.
+- **Click or `Enter` the Center Hub**: Fires an interactive test radar ping across active stations anytime.
+- **`+ Attach Summary` (Host Capability)**: When the host supports `updateModelContext`, attaches a compact *Name-Only* session diagnostics summary to your next chat prompt in one click.
+- **Accessibility (`prefers-reduced-motion`) & `?` Guide**: Automatically pauses continuous rotation when the OS requests reduced motion, and offers a built-in bilingual (`EN` / `PT`) `?` quick-reference drawer.
 
 ---
 
