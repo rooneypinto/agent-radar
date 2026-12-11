@@ -1,0 +1,14 @@
+{
+  "name": "agent-radar",
+  "displayName": "Agent Radar",
+  "version": "0.1.0",
+  "author": "rooneypinto",
+  "repository": "https://github.com/rooneypinto/agent-radar",
+  "description": "Live, 100% local radial session visualizer for Antigravity: monitors tool calls, subagents, skills, hooks, and exact context token saturation in the side pane with strict name-only privacy.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open Agent Radar in the side pane to monitor this session live",
+    "Show the live radial activity map for the current conversation",
+    "Open Agent Radar and check our current context window saturation"
+  ]
+}
