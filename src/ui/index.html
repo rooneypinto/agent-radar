@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent Radar</title>
+    <style>/*__INLINE_CSS__*/</style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-title">Agent Radar</span>
+          <span id="status-pill" class="status-pill" data-status="idle">
+            <span class="status-dot"></span>
+            <span id="status-text">Idle</span>
+          </span>
+        </div>
+        <div class="controls">
+          <button id="btn-budget" class="ctrl-btn" title="Toggle context ring scale">200k</button>
+          <button id="btn-lang" class="ctrl-btn" title="Switch language (EN/PT)">EN</button>
+          <button id="btn-reset" class="ctrl-btn" title="Clear current session map">Reset</button>
+        </div>
+      </header>
+
+      <div class="session-bar">
+        <select id="session-select" class="session-select" aria-label="Active session">
+          <option value="">Auto (Latest Session)</option>
+        </select>
+      </div>
+
+      <section class="radar-card">
+        <svg
+          id="radar-svg"
+          class="radar-svg"
+          viewBox="-235 -230 470 465"
+          xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-label="Agent Radar radial activity map"
+        >
+          <defs>
+            <filter id="glow-soft" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glow-error" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="4.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Background radar rings -->
+          <g id="layer-grid"></g>
+          <!-- Route trail connecting visited stations -->
+          <g id="layer-trail"></g>
+          <!-- Spokes from center hub to 10 stations -->
+          <g id="layer-spokes"></g>
+          <!-- Expanding completion wave rings -->
+          <g id="layer-waves"></g>
+          <!-- Animated directional pulses -->
+          <g id="layer-pulses"></g>
+          <!-- 10 peripheral stations + orbiting subagents -->
+          <g id="layer-stations"></g>
+          <!-- Central hub + context saturation ring -->
+          <g id="layer-hub"></g>
+        </svg>
+      </section>
+
+      <section class="metrics-strip">
+        <div class="metric-box">
+          <span id="lbl-input" class="metric-label">Input</span>
+          <span id="val-input" class="metric-val">0</span>
+        </div>
+        <div class="metric-box">
+          <span id="lbl-cache" class="metric-label">Cached</span>
+          <span id="val-cache" class="metric-val">0</span>
+        </div>
+        <div class="metric-box">
+          <span id="lbl-output" class="metric-label">Output</span>
+          <span id="val-output" class="metric-val">0</span>
+        </div>
+        <div class="metric-box">
+          <span id="lbl-steps" class="metric-label">Steps</span>
+          <span id="val-steps" class="metric-val">0</span>
+        </div>
+      </section>
+
+      <section class="feed-card">
+        <div class="feed-header">
+          <span id="feed-title">Recent Activity</span>
+          <span id="filter-chip" class="filter-chip" style="display: none"></span>
+        </div>
+        <div id="feed-list" class="feed-list">
+          <div class="empty-feed">Waiting for agent activity…</div>
+        </div>
+      </section>
+
+      <footer id="privacy-footer" class="privacy-footer">
+        100% Local · Zero Network · Name-Only Telemetry
+      </footer>
+    </div>
+    <script type="module">/*__INLINE_JS__*/</script>
+  </body>
+</html>

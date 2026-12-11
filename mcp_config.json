@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "server": {
+      "command": "sh",
+      "args": [
+        "${PLUGIN_ROOT}/bin/agent-radar-server",
+        "--data_dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

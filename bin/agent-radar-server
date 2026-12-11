@@ -1,0 +1,32 @@
+#!/bin/sh
+# Launches the Agent Radar Stdio MCP server, resolving Node.js across macOS/Linux setups
+# (including NVM and Homebrew when Antigravity launches as a GUI desktop app).
+set -e
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+PLUGIN_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+export PLUGIN_ROOT="${PLUGIN_ROOT:-$PLUGIN_DIR}"
+
+if command -v node >/dev/null 2>&1; then
+  exec node "$PLUGIN_DIR/dist/server.mjs" "$@"
+fi
+
+for CANDIDATE in \
+  "/opt/homebrew/bin/node" \
+  "/usr/local/bin/node" \
+  "$HOME/.local/bin/node"
+do
+  if [ -x "$CANDIDATE" ]; then
+    exec "$CANDIDATE" "$PLUGIN_DIR/dist/server.mjs" "$@"
+  fi
+done
+
+if [ -d "$HOME/.nvm/versions/node" ]; then
+  NVM_NODE="$(ls -1d "$HOME/.nvm/versions/node/"*/bin/node 2>/dev/null | tail -n 1)"
+  if [ -n "$NVM_NODE" ] && [ -x "$NVM_NODE" ]; then
+    exec "$NVM_NODE" "$PLUGIN_DIR/dist/server.mjs" "$@"
+  fi
+fi
+
+echo "Agent Radar error: Node.js runtime not found." >&2
+exit 1
