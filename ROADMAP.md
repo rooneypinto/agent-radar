@@ -1,46 +1,46 @@
-# Roadmap & Agenda de Implementação (`ROADMAP.md`)
+# Roadmap & Implementation Schedule (`ROADMAP.md`)
 
-Este documento organiza a agenda estruturada para os próximos ciclos de evolução do **Agent Radar**, desde recursos avançados de visualização até a abertura pública e submissão ao **Antigravity Marketplace**.
-
----
-
-## Ciclo Atual Concluído — `v0.2.0` (Fundação + Telemetria de Performance + Vitrine)
-- [x] Radar azimutal 360° com cone de varredura, ressonância de fósforo e ondas duplas de sonar.
-- [x] Leitura incremental de tokens exatos (`transcript.jsonl`) + banner consultivo de `/compact`.
-- [x] Medição de latência real (`ms` / `s`) por ferramenta e Inspector de Performance por estação (`Esc`).
-- [x] Website estático interativo pronto para GitHub Pages (`docs/index.html`) e preview SVG animado (`assets/preview.svg`).
-- [x] Pipeline GitHub Actions CI, `SECURITY.md` e `CHANGELOG.md`.
+This document tracks the engineering milestones for **Agent Radar** (`agent-radar`), from core visualization capabilities through cross-platform packaging and **Antigravity Marketplace** submission.
 
 ---
 
-## Próximas Etapas Planejadas
+## Completed Foundation — `v0.1.0` – `v0.2.1`
+- [x] 360° azimuthal radar scope with rotating conical sweep wedge, phosphor afterglow echoes, and dual target-lock sonar ripples.
+- [x] Incremental byte-offset `transcript.jsonl` token reader (`input + cached + output`) and actionable `/compact` saturation banner.
+- [x] Real per-call tool/model execution latency (`ms` / `s`), 4-metric **Station Performance Inspector**, and **Slide-Over Telemetry Event Detail Drawer** (`Esc`).
+- [x] Zero-dependency bilingual (`EN` / `PT`) interactive showcase website (`docs/index.html`) ready for GitHub Pages and animated SMIL SVG preview (`assets/preview.svg`).
+- [x] GitHub Actions CI template (`.github/ci.workflow.yml`), `SECURITY.md` privacy audit specification, and `CHANGELOG.md`.
 
-### Etapa 1 — `v0.3.0`: Replay Temporal (`4×`) & Satélites de Subagentes (Concluída)
-**Objetivo:** Facilitar a revisão de tarefas autônomas longas (`/goal` e `/teamwork`).
-- [x] **Modo Replay da Sessão (`Live` / `Replay 4×`)**:
-  - Reproduzir cronologicamente em alta velocidade (`2×` / `4×` / `8×`) os pulsos gravados da conversa selecionada, com scrubber interativo de linha do tempo, botão *Pause / Resume* e retorno imediato ao `Live` (`Esc`).
-- [x] **Satélites Identificados em `Agents` e `Browser`**:
-  - Diferenciar visualmente por cor, pílula ativa e tooltip o tipo/papel de cada subagente em órbita (`research`, `browser`, `self`, `image-generator`, `workflow` e workers de `swarm`) nas estações `Agents` e `Browser`, exibindo o tempo decorrido em segundos e o histórico recente no Inspector da estação.
+---
 
-### Etapa 2 — `v0.4.0`: Acessibilidade Completa & Diagnóstico One-Click no Chat (Concluída)
-**Objetivo:** Polimento de usabilidade universal e integração bidirecional opcional com o chat.
-- [x] **Suporte a `prefers-reduced-motion` e Navegação por Teclado**:
-  - Pausar automaticamente a rotação contínua quando o sistema operacional solicitar redução de movimento (mantendo os indicadores de estado, contadores e opção de override manual), além de foco completo via `Tab` / `Enter` / `Space` nas 10 estações, núcleo central, pílulas de satélites e feed.
-- [x] **Pílula Opcional de Diagnóstico (`app.updateModelContext`)**:
-  - Botão opcional *"+ Attach Summary" / "+ Anexar Resumo"* (visível apenas quando o host anunciar a capability `updateModelContext`) para anexar um resumo enxuto e sanitizado de métricas da sessão ao próximo prompt do usuário com 1 clique.
+## Scheduled Release Milestones
 
-### Etapa 3 — `v0.5.0`: Portabilidade Cross-Platform (macOS, Linux e Windows) & CLI `npx`
-**Objetivo:** Garantir instalação sem atrito em qualquer sistema operacional antes da divulgação pública ampla.
-1. **Execução Multiplataforma (Windows + Unix)**:
-   - Adicionar wrappers compatíveis com Windows (`.cmd` / invocação Node multiplataforma) ao lado dos scripts POSIX `sh` atuais e matriz `os: [ubuntu-latest, macos-latest, windows-latest]` no GitHub Actions CI.
-2. **Instalador / Atualizador de 1 Comando (`npx`)**:
-   - Publicar binário CLI no `package.json` permitindo instalar ou atualizar com `npx github:rooneypinto/agent-radar install` (e desinstalar limpando dados locais com `--uninstall`).
+### Stage 1 — `v0.3.0`: Session Replay (`4×`) & Identified Subagent Satellites (Completed)
+**Goal:** Streamline post-run inspection of long autonomous `/goal` and `/teamwork` sessions.
+- [x] **Session Replay Mode (`Live` / `Replay 4×`)**:
+  - Chronologically replay recorded pulses of the selected conversation at `2×` / `4×` / `8×` speed with compressed idle gaps, an interactive timeline scrubber, *Pause / Resume / Restart* controls, and instant return to `Live` (`Esc`).
+- [x] **Identified Subagent Satellites on `Agents` and `Browser`**:
+  - Visually distinguish active and recent background subagents by role/kind (`research`, `browser`, `self`, `image-generator`, `workflow`, and `swarm` workers) via color-coded orbiting satellites, live elapsed runtime (`s`), native hover tooltips, an active satellite pill strip, and a per-station roster inside the Station Inspector.
 
-### Etapa 4 — `v1.0.0`: Lançamento Público, GitHub Pages & Antigravity Marketplace
-**Objetivo:** Compartilhar o plugin com a comunidade Antigravity.
-1. **Checklist de Abertura do Repositório**:
-   - Mudar visibilidade de `rooneypinto/agent-radar` de *Private* para *Public*.
-   - Ativar **GitHub Pages** apontando para a branch `main` / pasta `/docs` (publicando automaticamente `https://rooneypinto.github.io/agent-radar/`).
-   - Criar a tag e *GitHub Release* oficial `v1.0.0` com capturas reais nos temas Light e Dark.
-2. **Submissão ao Antigravity Marketplace**:
-   - Validar o pacote final com `agy plugin validate --strict` e submeter o bundle `v1.0.0` ao catálogo de plugins da comunidade Antigravity.
+### Stage 2 — `v0.4.0`: Universal Accessibility & One-Click Chat Diagnostics (Completed)
+**Goal:** Universal usability polish and optional bidirectional chat context integration.
+- [x] **`prefers-reduced-motion` Support & Full Keyboard Navigation**:
+  - Automatically pause continuous sweep rotation and orbit motion when the OS requests reduced motion (preserving live counters, static indicators, and manual user override), plus full `Tab` / `Enter` / `Space` keyboard navigation with SVG focus rings and ARIA labels across all 10 stations, the central hub, satellite pills, and feed rows.
+- [x] **Optional Session Diagnostics Pill (`app.updateModelContext`)**:
+  - Render an optional **`+ Attach Summary`** button (displayed only when the MCP App host advertises `updateModelContext` capability) to attach a compact, strictly sanitized *Name-Only* session metrics summary to the user's next prompt in one click.
+
+### Stage 3 — `v0.5.0`: Cross-Platform Portability (macOS, Linux & Windows) & `npx` CLI (Next)
+**Goal:** Frictionless installation across every operating system ahead of public launch.
+1. **Cross-Platform Execution (Windows + Unix)**:
+   - Add Windows-compatible wrappers (`.cmd` / cross-platform Node launchers) alongside existing POSIX `sh` scripts and expand CI to an `os: [ubuntu-latest, macos-latest, windows-latest]` matrix.
+2. **One-Command Installer / Updater (`npx`)**:
+   - Provide a CLI entrypoint in `package.json` enabling one-line installation and updates via `npx github:rooneypinto/agent-radar install` (plus clean removal via `--uninstall`).
+
+### Stage 4 — `v1.0.0`: Public Launch, GitHub Pages & Antigravity Marketplace
+**Goal:** Open-source release for the Antigravity community.
+1. **Repository Launch Checklist**:
+   - Switch `rooneypinto/agent-radar` visibility from *Private* to *Public*.
+   - Enable **GitHub Pages** pointing to branch `main` / folder `/docs` (publishing `https://rooneypinto.github.io/agent-radar/`).
+   - Cut the official `v1.0.0` tag and *GitHub Release* with Light and Dark theme screenshots.
+2. **Antigravity Marketplace Submission**:
+   - Validate the final bundle with `agy plugin validate --strict` and submit `v1.0.0` to the Antigravity community plugin catalog.

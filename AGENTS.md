@@ -9,6 +9,7 @@ This file preserves complete architectural and operational context across Antigr
 - **Local Install Target**: `~/.gemini/config/plugins/agent-radar/` (deployed via `npm run install:plugin`)
 - **Official Authorship Credit**:
   `Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.`
+- **Repository Language Policy**: All repository Markdown docs (`README.md`, `ROADMAP.md`, `CHANGELOG.md`, `SECURITY.md`, `AGENTS.md`, `SKILL.md`), manifests, comments, and commit messages MUST be written in **100% pure English** (no mixed Portuguese parentheticals). Portuguese strings belong strictly inside the dedicated `pt` UI localization dictionaries (`src/shared/stations.ts`, `src/ui/main.ts`, and `docs/index.html`).
 
 ## 2. Architecture & Critical Antigravity Invariants
 1. **Passive Lifecycle Hooks (`hooks.json` + `src/hooks/observe.ts` -> `hooks/observe.mjs`)**:
@@ -30,6 +31,6 @@ This file preserves complete architectural and operational context across Antigr
 
 ## 3. Next Scheduled Roadmap Milestones (see `ROADMAP.md`)
 - **Stage 1 (`v0.3.0`) — DONE**: Session Replay mode (`2×`/`4×`/`8×` timeline playback + scrubber for `/goal` runs) + identified subagent role satellites (`research`, `browser`, `self`, `image-generator`, `workflow`, `swarm`) orbiting `Agents` & `Browser` across async `fullyIdle: false` turns.
-- **Stage 2 (`v0.4.0`) — DONE**: `prefers-reduced-motion` + full keyboard navigation (`Tab`/`Enter`/`Space` with SVG focus rings and ARIA labels) + optional `app.updateModelContext()` session diagnostics pill (`+ Attach Summary` / `+ Anexar Resumo`).
+- **Stage 2 (`v0.4.0`) — DONE**: `prefers-reduced-motion` + full keyboard navigation (`Tab`/`Enter`/`Space` with SVG focus rings and ARIA labels) + optional `app.updateModelContext()` session diagnostics pill (`+ Attach Summary`).
 - **Stage 3 (`v0.5.0`) — NEXT**: Windows `.cmd` / cross-platform wrappers + `npx github:rooneypinto/agent-radar install` 1-line CLI.
 - **Stage 4 (`v1.0.0`)**: Switch repo to Public, enable GitHub Pages (`main` / `/docs`), cut `v1.0.0` release, and submit to Antigravity Marketplace.
