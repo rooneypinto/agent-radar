@@ -144,3 +144,5 @@ npm run install:plugin    # Rebuild bundles & sync to ~/.gemini/config/plugins/a
 - *Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.*
 - Built on Google Antigravity's native `hooks.json` (`protojson` contracts), `transcript.jsonl` token telemetry, and SEP-1865 MCP Apps SDK (`@modelcontextprotocol/ext-apps`).
 - Released under the [MIT License](./LICENSE).
+
+**If Agent Radar helps you debug your Antigravity sessions, consider giving it a ⭐️!**
