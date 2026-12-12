@@ -2,6 +2,19 @@
 
 All notable changes to **Agent Radar** (`agent-radar`) are documented in this file.
 
+## [0.5.0] - 2026-12-12
+
+### Added
+- **One-Command `npx` Installer CLI (`bin/agent-radar.mjs`)**: Zero-dependency cross-platform installer exposed through `package.json` `bin`. Install or update with `npx github:rooneypinto/agent-radar install`, inspect with `status`, and remove with `uninstall` (`--purge` also deletes local telemetry). Supports `--dir` and `--platform` overrides and refuses to delete directories whose `plugin.json` does not belong to `agent-radar`.
+- **Windows Support**: Because Antigravity runs hooks through `cmd /c` on Windows (no `sh`), the installer writes Windows-native `hooks.json` and `mcp_config.json` that launch the prebuilt Node bundles (`hooks/observe.mjs`, `dist/server.mjs`) directly. macOS and Linux keep the committed POSIX launchers unchanged.
+- **Multi-OS CI Matrix**: CI template now runs on `ubuntu-latest`, `macos-latest`, and `windows-latest`, including an end-to-end CLI install/status/uninstall smoke test.
+- **Installer Test Suite (`tests/cli-installer.test.mjs`)**: Verifies POSIX and Windows bundle generation, manifest rewriting, executable bits, CLI commands, and the uninstall safety guard.
+
+### Changed
+- Build-only libraries moved to `devDependencies` (runtime bundles are prebuilt), so `npx` installs fetch zero runtime dependencies.
+- Added `.gitattributes` (`eol=lf`) so launchers and bundles stay byte-identical on Windows checkouts.
+- `scripts/install-local.mjs` now reuses the shared CLI install logic.
+
 ## [0.4.0] - 2026-12-12
 
 ### Added

@@ -29,12 +29,12 @@ This document tracks the engineering milestones for **Agent Radar** (`agent-rada
 - [x] **Optional Session Diagnostics Pill (`app.updateModelContext`)**:
   - Render an optional **`+ Attach Summary`** button (displayed only when the MCP App host advertises `updateModelContext` capability) to attach a compact, strictly sanitized *Name-Only* session metrics summary to the user's next prompt in one click.
 
-### Stage 3 — `v0.5.0`: Cross-Platform Portability (macOS, Linux & Windows) & `npx` CLI (Next)
+### Stage 3 — `v0.5.0`: Cross-Platform Portability (macOS, Linux & Windows) & `npx` CLI (Completed)
 **Goal:** Frictionless installation across every operating system ahead of public launch.
-1. **Cross-Platform Execution (Windows + Unix)**:
-   - Add Windows-compatible wrappers (`.cmd` / cross-platform Node launchers) alongside existing POSIX `sh` scripts and expand CI to an `os: [ubuntu-latest, macos-latest, windows-latest]` matrix.
-2. **One-Command Installer / Updater (`npx`)**:
-   - Provide a CLI entrypoint in `package.json` enabling one-line installation and updates via `npx github:rooneypinto/agent-radar install` (plus clean removal via `--uninstall`).
+- [x] **Cross-Platform Execution (Windows + Unix)**:
+  - The installer writes Windows-native manifests (hooks via `cmd /c` and the MCP server both launch the prebuilt Node bundles directly) while macOS/Linux keep the committed POSIX `sh` launchers; CI template expanded to an `os: [ubuntu-latest, macos-latest, windows-latest]` matrix.
+- [x] **One-Command Installer / Updater (`npx`)**:
+  - `npx github:rooneypinto/agent-radar install` installs or updates the plugin, `status` reports the installed version, and `uninstall` (with optional `--purge`) removes it safely.
 
 ### Stage 4 — `v1.0.0`: Public Launch, GitHub Pages & Antigravity Marketplace
 **Goal:** Open-source release for the Antigravity community.
