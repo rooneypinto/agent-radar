@@ -49,7 +49,7 @@ body {
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 13.5px;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -80,7 +80,7 @@ body {
 }
 
 .brand-title {
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -91,7 +91,7 @@ body {
   gap: 5px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 600;
   background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
@@ -146,7 +146,7 @@ body {
   border: 1px solid var(--border-primary);
   border-radius: 6px;
   padding: 3px 7px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -193,14 +193,14 @@ body {
 }
 
 .guide-block h4 {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .guide-block p,
 .guide-block li {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-secondary);
   line-height: 1.45;
 }
@@ -214,7 +214,7 @@ body {
 
 .guide-block code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9.5px;
+  font-size: 11px;
   padding: 1px 4px;
   border-radius: 4px;
   background: var(--bg-tertiary);
@@ -253,7 +253,7 @@ body {
 }
 
 .replay-counter {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 650;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -281,7 +281,7 @@ body {
   border-radius: 999px;
   background: var(--bg-primary);
   border: 1px solid var(--border-primary);
-  font-size: 10px;
+  font-size: 11.5px;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
@@ -300,7 +300,7 @@ body {
 .sat-kind {
   font-weight: 700;
   text-transform: uppercase;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.03em;
 }
 
@@ -342,7 +342,7 @@ body {
   border-radius: 6px;
   background: var(--bg-primary);
   border: 1px solid var(--border-secondary);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .insp-sat-left {
@@ -357,7 +357,7 @@ body {
 }
 
 .satellite-timer-text {
-  font-size: 7.5px;
+  font-size: 9px;
   font-weight: 700;
   fill: var(--text-secondary);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -444,20 +444,20 @@ body {
 }
 
 .station-label {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 650;
   fill: var(--text-primary);
   text-anchor: middle;
 }
 
 .station-sublabel {
-  font-size: 8.5px;
+  font-size: 10px;
   fill: var(--text-secondary);
   text-anchor: middle;
 }
 
 .hub-pct {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   fill: var(--text-primary);
   text-anchor: middle;
@@ -465,14 +465,14 @@ body {
 }
 
 .hub-tokens {
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 600;
   fill: var(--text-secondary);
   text-anchor: middle;
 }
 
 .hub-model {
-  font-size: 8px;
+  font-size: 9.5px;
   font-weight: 600;
   fill: var(--text-tertiary);
   text-anchor: middle;
@@ -482,7 +482,7 @@ body {
 .compact-banner {
   border-radius: 8px;
   padding: 6px 10px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -504,7 +504,7 @@ body {
   border-radius: 4px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-primary);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 /* Station Performance Inspector */
@@ -540,13 +540,13 @@ body {
 }
 
 .insp-title {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .insp-sub {
-  font-size: 10px;
+  font-size: 11.5px;
   color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -586,14 +586,14 @@ body {
 }
 
 .metric-label {
-  font-size: 9.5px;
+  font-size: 10.5px;
   color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .metric-val {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 650;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -615,7 +615,7 @@ body {
   justify-content: space-between;
   padding: 6px 10px;
   border-bottom: 1px solid var(--border-secondary);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--text-secondary);
 }
@@ -628,13 +628,13 @@ body {
   border-radius: 999px;
   background: var(--bg-tertiary);
   color: var(--text-primary);
-  font-size: 10px;
+  font-size: 11px;
   cursor: pointer;
   border: 1px solid var(--border-primary);
 }
 
 .feed-list {
-  max-height: 175px;
+  max-height: 185px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -647,7 +647,7 @@ body {
   gap: 8px;
   padding: 5px 10px;
   border-bottom: 1px solid var(--border-secondary);
-  font-size: 11px;
+  font-size: 12.5px;
   cursor: pointer;
   transition: background 0.12s ease;
 }
@@ -715,7 +715,7 @@ body {
 }
 
 .drawer-azimuth {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-tertiary);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -731,7 +731,7 @@ body {
 
 .drawer-main-label {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   padding: 8px 10px;
   border-radius: 8px;
@@ -757,7 +757,7 @@ body {
 }
 
 .drawer-meta-val {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--text-primary);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -773,7 +773,7 @@ body {
 }
 
 .drawer-section-title {
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -796,7 +796,7 @@ body {
   background: var(--bg-secondary);
   border: 1px solid var(--border-secondary);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .drawer-privacy-box {
@@ -810,7 +810,7 @@ body {
 }
 
 .drawer-priv-desc {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-secondary);
   line-height: 1.45;
 }
@@ -832,7 +832,7 @@ body {
 }
 
 .station-tag {
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 4px;
@@ -846,11 +846,11 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .mult-badge {
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
   padding: 0 5px;
   border-radius: 999px;
@@ -867,7 +867,7 @@ body {
 }
 
 .dur-badge {
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 600;
   padding: 0 5px;
   border-radius: 4px;
@@ -882,7 +882,7 @@ body {
 }
 
 .feed-time {
-  font-size: 9.5px;
+  font-size: 10.5px;
   color: var(--text-tertiary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -892,12 +892,12 @@ body {
   padding: 14px 10px;
   text-align: center;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 .privacy-footer {
   text-align: center;
-  font-size: 9.5px;
+  font-size: 10.5px;
   color: var(--text-tertiary);
   padding-top: 2px;
 }

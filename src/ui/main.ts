@@ -788,7 +788,7 @@ class AgentRadarUI {
         x: 0,
         y: 0.5,
         fill: '#ffffff',
-        'font-size': '8.5px',
+        'font-size': '9.5px',
         'font-weight': '700',
         'text-anchor': 'middle',
         'dominant-baseline': 'central',
@@ -2401,7 +2401,7 @@ class AgentRadarUI {
           x: (x + 8).toFixed(1),
           y: (y - 6).toFixed(1),
           fill: p.color,
-          'font-size': '9.5px',
+          'font-size': '11px',
           'font-weight': '700',
         });
         multTxt.textContent = `×${p.multiplier}`;
