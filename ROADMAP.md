@@ -36,11 +36,16 @@ This document tracks the engineering milestones for **Agent Radar** (`agent-rada
 - [x] **One-Command Installer / Updater (`npx`)**:
   - `npx github:rooneypinto/agent-radar install` installs or updates the plugin, `status` reports the installed version, and `uninstall` (with optional `--purge`) removes it safely.
 
-### Stage 4 — `v1.0.0`: Public Launch, GitHub Pages & Antigravity Marketplace
+### Stage 4 — `v1.0.0`: Public Launch, GitHub Pages & Antigravity Marketplace (Completed)
 **Goal:** Open-source release for the Antigravity community.
-1. **Repository Launch Checklist**:
-   - Switch `rooneypinto/agent-radar` visibility from *Private* to *Public*.
-   - Enable **GitHub Pages** pointing to branch `main` / folder `/docs` (publishing `https://rooneypinto.github.io/agent-radar/`).
-   - Cut the official `v1.0.0` tag and *GitHub Release* with Light and Dark theme screenshots.
-2. **Antigravity Marketplace Submission**:
-   - Validate the final bundle with `agy plugin validate --strict` and submit `v1.0.0` to the Antigravity community plugin catalog.
+- [x] **Repository Launch Checklist**:
+  - Switched `rooneypinto/agent-radar` visibility from *Private* to *Public*.
+  - Enabled **GitHub Pages** pointing to branch `main` / folder `/docs` (`https://rooneypinto.github.io/agent-radar/`).
+  - Cut the official `v1.0.0` tag and *GitHub Release*.
+- [ ] **Antigravity Marketplace Submission**:
+  - Submit the public `v1.0.0` release to the Antigravity community plugin catalog.
+
+### Stage 5 — `v1.1.0`: Multilingual UI Expansion (`FR`, `DE`, `ES`, `LB`) (Planned)
+**Goal:** Expand native UI localization across European and global Antigravity communities.
+1. **Compact Language Selector (`EN`, `PT`, `FR`, `DE`, `ES`, `LB`)**:
+   - Replace the two-state `EN`/`PT` toggle with a compact language selector supporting English, Portuguese, French, German, Spanish, and Luxembourgish across the side-pane UI, `?` quick guide, and `docs/index.html`, with automatic locale detection from `hostContext.locale`.
