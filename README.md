@@ -1,9 +1,16 @@
 # Agent Radar (`agent-radar`) for Google Antigravity
 
+[![Release](https://img.shields.io/github/v/release/rooneypinto/agent-radar?display_name=tag&color=10b981)](https://github.com/rooneypinto/agent-radar/releases)
+[![Interactive Simulator](https://img.shields.io/badge/Interactive-Simulator-8b5cf6?logo=githubpages&logoColor=white)](https://rooneypinto.github.io/agent-radar/)
+[![100% Local](https://img.shields.io/badge/Telemetry-100%25%20Local%20%C2%B7%200%20Tokens-06b6d4)](./SECURITY.md)
+[![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](./package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 > *Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.*
 
 **Website & Interactive Simulator:** [`https://rooneypinto.github.io/agent-radar/`](https://rooneypinto.github.io/agent-radar/) · **Source:** [`docs/index.html`](./docs/index.html)
 
+<!-- Replace or complement preview.svg below with a 15-20s real Antigravity screen recording (.mp4 dragged into GitHub README or short looping .gif) -->
 ![Agent Radar Animated Preview](./assets/preview.svg)
 
 **Agent Radar** is a 100% local, zero-network passive telemetry visualizer plugin for **Google Antigravity**, conceptually inspired by [`alexeyw/lot-map`](https://github.com/alexeyw/lot-map).
@@ -145,4 +152,6 @@ npm run install:plugin    # Rebuild bundles & sync to ~/.gemini/config/plugins/a
 - Built on Google Antigravity's native `hooks.json` (`protojson` contracts), `transcript.jsonl` token telemetry, and SEP-1865 MCP Apps SDK (`@modelcontextprotocol/ext-apps`).
 - Released under the [MIT License](./LICENSE).
 
-**If Agent Radar helps you debug your Antigravity sessions, consider giving it a ⭐️!**
+---
+
+**If Agent Radar helps you observe and debug your Google Antigravity sessions, consider giving it a ⭐️!** Feel free to [open an issue](https://github.com/rooneypinto/agent-radar/issues) with ideas for new stations, metrics, or integrations.
