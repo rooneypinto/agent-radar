@@ -12,6 +12,30 @@ Instead of reading through long scrolling logs of tool calls, **Agent Radar** op
 
 ---
 
+## Quick Install (macOS, Linux & Windows)
+
+Prebuilt zero-dependency bundles (`dist/` and `hooks/observe.mjs`) are included, so no build step is needed. Requires Google Antigravity and Node.js 20+.
+
+**Option A — One-command installer (macOS, Linux & Windows):**
+
+```bash
+npx github:rooneypinto/agent-radar install     # install or update
+npx github:rooneypinto/agent-radar status      # show installed version
+npx github:rooneypinto/agent-radar uninstall   # remove (add --purge to also delete local telemetry)
+```
+
+On Windows, the installer writes Windows-native `hooks.json` and `mcp_config.json` that launch Node.js directly (Antigravity runs hooks through `cmd /c`, which has no `sh`).
+
+**Option B — Git clone (macOS & Linux):**
+
+```bash
+git clone https://github.com/rooneypinto/agent-radar.git ~/.gemini/config/plugins/agent-radar
+```
+
+Antigravity discovers the plugin automatically — no restart required. Open it via **Side Pane `+` → Agent Radar** or `/agent-radar` in chat.
+
+---
+
 ## Why "Agent Radar"?
 
 **Agent Radar** adopts the engineering metaphor of a **Passive Telemetry Radar** (*Real-time Agent Detection And Ranging*):
@@ -93,28 +117,6 @@ Whenever Antigravity spawns background subagents, workflows, or swarm workers, o
 
 ---
 
-## Quick Install (Users)
-
-Prebuilt zero-dependency bundles (`dist/` and `hooks/observe.mjs`) are included, so no build step is needed. Requires Google Antigravity and Node.js 20+.
-
-**Option A — One-command installer (macOS, Linux & Windows):**
-
-```bash
-npx github:rooneypinto/agent-radar install     # install or update
-npx github:rooneypinto/agent-radar status      # show installed version
-npx github:rooneypinto/agent-radar uninstall   # remove (add --purge to also delete local telemetry)
-```
-
-On Windows, the installer writes Windows-native `hooks.json` and `mcp_config.json` that launch Node.js directly (Antigravity runs hooks through `cmd /c`, which has no `sh`).
-
-**Option B — Git clone (macOS & Linux):**
-
-```bash
-git clone https://github.com/rooneypinto/agent-radar.git ~/.gemini/config/plugins/agent-radar
-```
-
-Antigravity discovers the plugin automatically — no restart required.
-
 ## How to Use in Antigravity
 
 - **From the Side Pane UI**: Click the **`+`** button in the Auxiliary (Side) Pane header and select **Agent Radar** (click the center hub anytime to fire a manual radar ping!).
@@ -133,7 +135,7 @@ npm run install:plugin    # Rebuild bundles & sync to ~/.gemini/config/plugins/a
 
 ## Project Links & Governance
 
-- **Interactive Showcase Website**: [`docs/index.html`](./docs/index.html) *(GitHub Pages ready: `https://rooneypinto.github.io/agent-radar/`)*
+- **Interactive Showcase Website**: [`https://rooneypinto.github.io/agent-radar/`](https://rooneypinto.github.io/agent-radar/) *(source: [`docs/index.html`](./docs/index.html))*
 - **Security & Privacy Audit**: [`SECURITY.md`](./SECURITY.md)
 - **Implementation Roadmap**: [`ROADMAP.md`](./ROADMAP.md)
 - **Changelog**: [`CHANGELOG.md`](./CHANGELOG.md)
