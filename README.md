@@ -14,7 +14,7 @@ Instead of reading through long scrolling logs of tool calls, **Agent Radar** op
 
 ## Why "Agent Radar"?
 
-While *Lot Map* frames an agent session around a transit/station map metaphor, **Agent Radar** adopts the engineering metaphor of a **Passive Telemetry Radar** (*Real-time Agent Detection And Ranging*):
+**Agent Radar** adopts the engineering metaphor of a **Passive Telemetry Radar** (*Real-time Agent Detection And Ranging*):
 
 1. **360° Azimuthal Detection (*Sector Scanning*)**: Rather than an infinite vertical log scrolling off-screen, the radar places the session core at `(0, 0)` and distributes every operational subsystem across 10 fixed azimuths (*You, Model, Memory, Files, Shell, Network, Browser, Agents, Skills, Hooks*). A rotating radar sweep beam continuously scans the scope, illuminating active sectors with phosphor afterglow echoes and target-lock sonar ripples.
 2. **Cognitive Horizon Ranging (*Context Horizon*)**: Just as a radar measures distance to a range boundary, the central gauge measures exact token proximity (`input + cached + output`) toward your context window horizon (`70%` amber warning, `90%` red alert, plus an actionable `/compact` advisory banner at `>= 75%`).
