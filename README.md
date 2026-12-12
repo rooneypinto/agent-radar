@@ -153,4 +153,5 @@ npm run install:plugin    # Rebuild bundles & sync to ~/.gemini/config/plugins/a
 
 ---
 
-**If Agent Radar helps you observe and debug your Google Antigravity sessions, consider giving it a ⭐️!** Feel free to [open an issue](https://github.com/rooneypinto/agent-radar/issues) with ideas for new stations, metrics, or integrations.
+**If Agent Radar helps you observe and debug your Google Antigravity sessions, consider giving it a ⭐️!** 
+Feel free to [open an issue](https://github.com/rooneypinto/agent-radar/issues) with ideas for new stations, metrics, or integrations.
