@@ -8,6 +8,31 @@
       name="description"
       content="Live, 100% local azimuthal radar visualizer for Google Antigravity sessions. Zero network requests, zero LLM token overhead, strict name-only privacy."
     />
+    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+    <link rel="canonical" href="https://rooneypinto.github.io/agent-radar/" />
+
+    <!-- Open Graph / Social Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://rooneypinto.github.io/agent-radar/" />
+    <meta property="og:site_name" content="Agent Radar" />
+    <meta property="og:title" content="Agent Radar — 100% Local Telemetry Visualizer for Google Antigravity" />
+    <meta
+      property="og:description"
+      content="Live 360° passive telemetry radar, orbiting subagent satellites, exact context window ring (200k / 1M), and Session Replay — zero network calls, zero extra LLM tokens."
+    />
+    <meta property="og:image" content="https://rooneypinto.github.io/agent-radar/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Agent Radar 360-degree passive telemetry radar and context window visualizer for Google Antigravity" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Agent Radar — 100% Local Telemetry Visualizer for Google Antigravity" />
+    <meta
+      name="twitter:description"
+      content="Live 360° passive telemetry radar, orbiting subagent satellites, exact context window ring (200k / 1M), and Session Replay — zero network calls, zero extra LLM tokens."
+    />
+    <meta name="twitter:image" content="https://rooneypinto.github.io/agent-radar/social-preview.png" />
     <style>
       :root {
         --bg: #0a0e14;
@@ -514,7 +539,7 @@
         <div class="nav-actions">
           <a id="nav-guide-link" class="btn" href="#guide-section">User Guide</a>
           <button id="lang-btn" class="btn">PT / EN</button>
-          <a class="btn btn-primary" href="https://github.com/rooneypinto/agent-radar" target="_blank" rel="noreferrer">GitHub Repo ↗</a>
+          <a id="nav-star-link" class="btn btn-primary" href="https://github.com/rooneypinto/agent-radar" target="_blank" rel="noreferrer">⭐️ Star on GitHub ↗</a>
         </div>
       </nav>
 
@@ -530,6 +555,9 @@
           <code id="install-cmd">npx github:rooneypinto/agent-radar install</code>
           <button id="copy-btn" class="btn btn-primary">Copy</button>
         </div>
+        <p id="t-install-meta" style="margin-top:10px;font-size:12.5px;color:var(--subtle);font-family:var(--mono);">
+          v1.0.0 · macOS · Linux · Windows · Node.js 20+ · Zero runtime dependencies
+        </p>
       </header>
 
       <section class="demo-stage">
@@ -635,13 +663,15 @@
         <div class="repo-links">
           <a href="https://github.com/rooneypinto/agent-radar" target="_blank" rel="noreferrer">GitHub Repository</a>
           <span>·</span>
+          <a href="https://github.com/rooneypinto/agent-radar/releases/tag/v1.0.0" target="_blank" rel="noreferrer">Release v1.0.0</a>
+          <span>·</span>
           <a href="https://github.com/rooneypinto/agent-radar/blob/main/README.md" target="_blank" rel="noreferrer">README &amp; Docs</a>
           <span>·</span>
           <a href="https://github.com/rooneypinto/agent-radar/blob/main/SECURITY.md" target="_blank" rel="noreferrer">Privacy Audit (SECURITY.md)</a>
           <span>·</span>
           <a href="https://github.com/rooneypinto/agent-radar/blob/main/ROADMAP.md" target="_blank" rel="noreferrer">Roadmap</a>
           <span>·</span>
-          <a href="https://github.com/rooneypinto/agent-radar/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog (v1.0.0)</a>
+          <a href="https://github.com/rooneypinto/agent-radar/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
         </div>
         <p class="credit-highlight">
           Made using Google Antigravity agents, supervised by
@@ -711,6 +741,8 @@
           p3t: '3. Passive Zero-Interference Radar',
           p3b: 'Like an aerospace passive radar, it observes local lifecycle hooks without altering prompts or permissions, making zero network calls and using zero model tokens.',
           navGuide: 'User Guide',
+          navStar: '⭐️ Star on GitHub ↗',
+          installMeta: 'v1.0.0 · macOS · Linux · Windows · Node.js 20+ · Zero runtime dependencies',
           guideHdr: 'User Guide: How to Read the Radar',
           g1t: '1. Center Gauge (% & Two Token Numbers)',
           g1b: `<ul class="guide-list">
@@ -762,6 +794,8 @@
           p3t: '3. Princípio de Radar Passivo',
           p3b: 'Como um radar passivo aeroespacial, observa os hooks locais sem alterar prompts ou permissões, sem requisições externas e sem gastar tokens.',
           navGuide: 'Guia de Uso',
+          navStar: '⭐️ Estrela no GitHub ↗',
+          installMeta: 'v1.0.0 · macOS · Linux · Windows · Node.js 20+ · Zero dependências em runtime',
           guideHdr: 'Guia do Usuário: Como Ler o Radar',
           g1t: '1. Medidor Central (% e Dois Valores de Tokens)',
           g1b: `<ul class="guide-list">
@@ -1055,6 +1089,8 @@
         document.getElementById('t-p3-t').textContent = c.p3t;
         document.getElementById('t-p3-b').textContent = c.p3b;
         document.getElementById('nav-guide-link').textContent = c.navGuide;
+        document.getElementById('nav-star-link').textContent = c.navStar;
+        document.getElementById('t-install-meta').textContent = c.installMeta;
         document.getElementById('t-guide-hdr').textContent = c.guideHdr;
         document.getElementById('t-g1-t').textContent = c.g1t;
         document.getElementById('t-g1-b').innerHTML = c.g1b;
