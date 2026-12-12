@@ -6,7 +6,7 @@ All notable changes to **Agent Radar** (`agent-radar`) are documented in this fi
 
 ### Added
 - **Universal Accessibility (`prefers-reduced-motion` & Full Keyboard Navigation)**: Automatically detects OS `prefers-reduced-motion: reduce` (with live `MediaQueryList` updates and manual user override on the `Sweep` button), pausing continuous sweep rotation, trail motion, and orbit spin while preserving live metrics and static indicators. All 10 SVG stations, the central hub, orbiting satellite pills, filter chips, and activity rows are keyboard-focusable (`Tab`) with visible focus rings, `aria-label` / `aria-pressed` state, and `Enter` / `Space` activation.
-- **Optional One-Click Chat Diagnostics Pill (`app.updateModelContext`)**: Displays `+ Attach Summary` / `+ Anexar Resumo` when the MCP App host advertises `updateModelContext` capability, attaching a compact, strictly sanitized *Name-Only* session diagnostics summary (context saturation, token breakdown, visited station latencies, and subagent satellites) to the user's next prompt.
+- **Optional One-Click Chat Diagnostics Pill (`app.updateModelContext`)**: Displays `+ Attach Summary` when the MCP App host advertises `updateModelContext` capability, attaching a compact, strictly sanitized *Name-Only* session diagnostics summary (context saturation, token breakdown, visited station latencies, and subagent satellites) to the user's next prompt.
 
 ## [0.3.0] - 2026-12-11
 
