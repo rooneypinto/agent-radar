@@ -10,7 +10,6 @@
 
 **Website & Interactive Simulator:** [`https://rooneypinto.github.io/agent-radar/`](https://rooneypinto.github.io/agent-radar/) · **Source:** [`docs/index.html`](./docs/index.html)
 
-<!-- Replace or complement preview.svg below with a 15-20s real Antigravity screen recording (.mp4 dragged into GitHub README or short looping .gif) -->
 ![Agent Radar Animated Preview](./assets/preview.svg)
 
 **Agent Radar** is a 100% local, zero-network passive telemetry visualizer plugin for **Google Antigravity**, conceptually inspired by [`alexeyw/lot-map`](https://github.com/alexeyw/lot-map).
