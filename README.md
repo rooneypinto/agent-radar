@@ -68,11 +68,16 @@ Antigravity discovers the plugin automatically — no restart required. Open it 
 
 ---
 
-## User Guide: How to Read Agent Radar
+## User Guide: How to Use & Read Agent Radar
 
 *(Inside Antigravity, you can also click the **`?`** button in the top-right corner of Agent Radar anytime to open this guide in English or Portuguese.)*
 
-### 1. Central Hub & Context Window Numbers (`%` and `Current / Scale`)
+### 1. How to Open & Use in Antigravity
+- **From the Side Pane UI**: Click the **`+`** button in the Auxiliary (Side) Pane header and select **Agent Radar** (click the center hub anytime to fire a manual radar ping!).
+- **From Chat**: Run `/agent-radar` or ask *"Open Agent Radar in the side pane"*.
+- **Manage Plugin**: Open `[agent-radar](customization://agent-radar)` in Antigravity Customizations.
+
+### 2. Central Hub & Context Window Numbers (`%` and `Current / Scale`)
 The center of the radar acts as your **Conversation Context Window Horizon Gauge**:
 - **The Two Token Values (e.g., `58.4k / 200k`)**:
   - **1st value (`58.4k` — Current Occupied Context)**: The exact number of tokens processed by the model in the latest step of the active conversation (`Input + Cached + Output`), read incrementally from Antigravity's local `transcript.jsonl`. It represents how much memory this conversation currently occupies.
@@ -89,7 +94,7 @@ The center of the radar acts as your **Conversation Context Window Horizon Gauge
   - **Steps**: Total planner steps recorded in the active session.
 - **Important Note (Context Window vs. Account Quota)**: These metrics measure **only the memory footprint (context window) of the open conversation** — they do *not* measure your 5-hour or monthly account usage quota.
 
-### 2. Visual Signals & Radar Animations
+### 3. Visual Signals & Radar Animations
 - **Rotating Sweep Beam Color & Speed**:
   - **Emerald (`#10b981`)**: Idle scanning (`34°/s`) or tracking active tool execution (`112°/s`).
   - **Violet (`#8b5cf6`)**: Model is actively thinking/planning (`112°/s`) with a breathing central halo.
@@ -99,7 +104,7 @@ The center of the radar acts as your **Conversation Context Window Horizon Gauge
 - **Dashed Route Trail**: Connects the last 9 distinct stations visited in chronological sequence, with animated directional flow.
 - **Spinning Arcs & Error Rings**: In-flight calls spin a glowing arc around their station; errors highlight the station in red and automatically clear when you send your next prompt.
 
-### 3. Subagent Satellites (`Agents` & `Browser`)
+### 4. Subagent Satellites (`Agents` & `Browser`)
 Whenever Antigravity spawns background subagents, workflows, or swarm workers, orbiting satellites appear around **`Agents`** (or **`Browser`** for browser subagents) with a live elapsed seconds timer (`14s`) and an active pill strip beneath the radar:
 - **Cyan (`#06b6d4`)**: `research` subagent (read-only codebase exploration).
 - **Pink (`#ec4899`)**: `browser` subagent (live webview UI interaction, orbiting **Browser**).
@@ -107,7 +112,7 @@ Whenever Antigravity spawns background subagents, workflows, or swarm workers, o
 - **Emerald (`#10b981`)**: `image-generator` subagent.
 - **Amber / Gold (`#f59e0b` / `#eab308`)**: `workflow` script or `swarm` worker.
 
-### 4. Controls & Interactive Inspection
+### 5. Controls & Interactive Inspection
 - **`Replay 4×`**: Replays up to 160 chronological pulses of the selected session at `2×`, `4×`, or `8×` speed (compressing long idle pauses between user turns), with a draggable timeline scrubber, *Pause/Resume*, and **`Live`** (`Esc`) to return to live monitoring.
 - **Click or `Tab` + `Enter` Any Station**: Opens the **Station Performance Inspector** (total calls, average latency, cumulative time, errors, and subagent satellite history) and filters the activity feed (`Esc` to clear).
 - **Click or `Enter` Any Activity Row**: Opens the **Slide-Over Telemetry Event Detail Drawer** showing native tool/hook name, exact azimuth (`AZ +18°`), millisecond timestamp, parallel `×N` call breakdown, and privacy boundary proof.
@@ -116,12 +121,6 @@ Whenever Antigravity spawns background subagents, workflows, or swarm workers, o
 - **Accessibility (`prefers-reduced-motion`) & `?` Guide**: Automatically pauses continuous rotation when the OS requests reduced motion, and offers a built-in bilingual (`EN` / `PT`) `?` quick-reference drawer.
 
 ---
-
-## How to Use in Antigravity
-
-- **From the Side Pane UI**: Click the **`+`** button in the Auxiliary (Side) Pane header and select **Agent Radar** (click the center hub anytime to fire a manual radar ping!).
-- **From Chat**: Run `/agent-radar` or ask *"Open Agent Radar in the side pane"*.
-- **Manage Plugin**: Open `[agent-radar](customization://agent-radar)` in Antigravity Customizations.
 
 ## Development & Building from Source
 
