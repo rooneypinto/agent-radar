@@ -1,0 +1,3 @@
+# Keep launchers and prebuilt bundles byte-identical across macOS, Linux, and Windows checkouts
+* text=auto eol=lf
+*.svg text eol=lf

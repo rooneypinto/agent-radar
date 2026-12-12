@@ -95,7 +95,19 @@ Whenever Antigravity spawns background subagents, workflows, or swarm workers, o
 
 ## Quick Install (Users)
 
-Because prebuilt zero-dependency bundles (`dist/` and `hooks/observe.mjs`) are included in the repository, anyone with Google Antigravity and Node.js 20+ can install **Agent Radar** directly without building:
+Prebuilt zero-dependency bundles (`dist/` and `hooks/observe.mjs`) are included, so no build step is needed. Requires Google Antigravity and Node.js 20+.
+
+**Option A — One-command installer (macOS, Linux & Windows):**
+
+```bash
+npx github:rooneypinto/agent-radar install     # install or update
+npx github:rooneypinto/agent-radar status      # show installed version
+npx github:rooneypinto/agent-radar uninstall   # remove (add --purge to also delete local telemetry)
+```
+
+On Windows, the installer writes Windows-native `hooks.json` and `mcp_config.json` that launch Node.js directly (Antigravity runs hooks through `cmd /c`, which has no `sh`).
+
+**Option B — Git clone (macOS & Linux):**
 
 ```bash
 git clone https://github.com/rooneypinto/agent-radar.git ~/.gemini/config/plugins/agent-radar

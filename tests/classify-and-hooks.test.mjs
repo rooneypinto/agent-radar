@@ -7,11 +7,14 @@ import { execFileSync } from 'node:child_process';
 
 test('hooks/observe.sh sanitizes sensitive data, detects skills, and outputs valid protojson fast', () => {
   const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-radar-test-'));
-  const hookScript = path.resolve('hooks/observe.sh');
+  // Windows has no `sh`: exercise the same Node bundle the Windows manifests launch directly.
+  const isWin = process.platform === 'win32';
+  const hookCmd = isWin ? process.execPath : path.resolve('hooks/observe.sh');
+  const hookArgs = isWin ? [path.resolve('hooks/observe.mjs')] : [];
 
   const runHook = (payload) => {
     const t0 = performance.now();
-    const out = execFileSync(hookScript, [], {
+    const out = execFileSync(hookCmd, hookArgs, {
       input: JSON.stringify(payload),
       env: { ...process.env, PLUGIN_DATA: tmpDataDir },
       encoding: 'utf8',

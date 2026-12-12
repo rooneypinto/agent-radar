@@ -31,9 +31,11 @@ test('MCP server aggregates parallel pulses, orbiting subagents, error states, a
   ];
   fs.writeFileSync(fakeTranscript, transcriptRows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
 
-  const hookScript = path.resolve('hooks/observe.sh');
+  const isWin = process.platform === 'win32';
+  const hookCmd = isWin ? process.execPath : path.resolve('hooks/observe.sh');
+  const hookArgs = isWin ? [path.resolve('hooks/observe.mjs')] : [];
   const sendHook = (payload) =>
-    execFileSync(hookScript, [], {
+    execFileSync(hookCmd, hookArgs, {
       input: JSON.stringify({
         conversationId: 'session-alpha',
         transcriptPath: fakeTranscript,
@@ -123,10 +125,11 @@ test('MCP server aggregates parallel pulses, orbiting subagents, error states, a
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
 
-  const transport = new StdioClientTransport({
-    command: './bin/agent-radar-server',
-    args: [`--data_dir=${tmpDir}`],
-  });
+  const transport = new StdioClientTransport(
+    isWin
+      ? { command: process.execPath, args: [path.resolve('dist/server.mjs'), `--data_dir=${tmpDir}`] }
+      : { command: './bin/agent-radar-server', args: [`--data_dir=${tmpDir}`] },
+  );
   const client = new Client({ name: 'test-suite', version: '1.0.0' });
   await client.connect(transport);
 
