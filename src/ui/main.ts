@@ -355,7 +355,7 @@ function degreesBehindSweep(beamDeg: number, targetDeg: number): number {
 }
 
 class AgentRadarUI {
-  private readonly app = new App({ name: 'Agent Radar', version: '0.5.0' }, {});
+  private readonly app = new App({ name: 'Agent Radar', version: '1.0.0' }, {});
   private connected = false;
   private supportsModelContext = false;
   private attachState: 'idle' | 'busy' | 'done' | 'error' = 'idle';

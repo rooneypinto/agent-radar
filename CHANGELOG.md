@@ -2,6 +2,12 @@
 
 All notable changes to **Agent Radar** (`agent-radar`) are documented in this file.
 
+## [1.0.0] - 2026-12-12
+
+### Added
+- **First Public Open-Source Release**: Published `rooneypinto/agent-radar` publicly under the MIT License with GitHub Pages live at `https://rooneypinto.github.io/agent-radar/` and one-command cross-platform installation via `npx github:rooneypinto/agent-radar install`.
+- **Complete Feature Set**: 360° azimuthal radar scope across 10 Antigravity stations, exact `transcript.jsonl` context window ring (`200k` / `1M`) with `/compact` advisory banner, real per-call latency & Station Performance Inspector, Slide-Over Telemetry Event Detail Drawer, Session Replay (`2×` / `4×` / `8×`), color-coded orbiting subagent satellites (`Agents` & `Browser`), `prefers-reduced-motion` + full keyboard navigation, optional `+ Attach Summary` chat diagnostics (`app.updateModelContext`), in-app bilingual (`EN` / `PT`) `?` quick guide, and strict audited *Name-Only* privacy.
+
 ## [0.5.0] - 2026-12-12
 
 ### Added
