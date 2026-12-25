@@ -10,15 +10,15 @@
 
 **Idioma:** [English](./README.md) · Português
 
-> *Desenvolvido com agentes do Google Antigravity sob supervisão de [Rooney Pinto](https://github.com/rooneypinto). Implementação clean-room escrita do zero para o Google Antigravity. Conceito inspirado em [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (Licença MIT) para Claude Code.*
-
 **Website e Simulador Interativo:** [`https://rooneypinto.github.io/agent-radar/`](https://rooneypinto.github.io/agent-radar/) · **Código-fonte:** [`docs/index.html`](./docs/index.html)
 
 ![Prévia Animada do Agent Radar](./assets/preview.svg)
 
-O **Agent Radar** é um plugin visualizador de telemetria passiva, **100% local e sem chamadas de rede**, para o **Google Antigravity**, inspirado conceitualmente em [`alexeyw/lot-map`](https://github.com/alexeyw/lot-map).
+Sessões modernas com agentes de IA orquestram dezenas de leituras paralelas de arquivos, comandos no terminal, buscas na web, servidores MCP, skills e subagentes em segundo plano — geralmente espalhados em logs longos onde é difícil perceber o que o agente está fazendo agora, onde estão os gargalos de latência ou quão perto a conversa está de saturar a janela de contexto. O **Agent Radar** traz observabilidade imediata e visual para o **Google Antigravity**, abrindo um radar radial de telemetria ao vivo diretamente no **Painel Lateral (`+` → Agent Radar)**.
 
-Em vez de rolar logs extensos de chamadas de ferramentas, o **Agent Radar** abre no **Painel Lateral (`+` → Agent Radar)** do Antigravity e anima cada turno em tempo real através de **10 estações periféricas** ao redor de um **Anel de Saturação da Janela de Contexto**.
+Em vez de decifrar traces extensos, cada turno é animado em tempo real em **10 estações periféricas nativas** (*You, Model, Memory, Files, Shell, Network, Browser, Agents, Skills, Hooks*) ao redor de um **Anel Exato de Saturação da Janela de Contexto**, lido incrementalmente do `transcript.jsonl` local (escala `200k` / `1M`, com avisos proativos para `/compact`). Você pode inspecionar a latência real por chamada no **Inspetor de Estação**, acompanhar satélites orbitais coloridos para subagentes e workflows ativos, abrir qualquer evento na gaveta de detalhes ou revisar execuções longas de `/goal` e `/teamwork` com o **Modo Replay (`2×` / `4×` / `8×`)**.
+
+Projetado desde o início como um **observador passivo 100% local e sem tráfego de rede**, o Agent Radar usa ferramentas MCP exclusivas do app (`visibility: ["app"]`) para que as atualizações em tempo real consumam **zero tokens extras de LLM**. A sanitização estrita *Name-Only* garante que prompts, caminhos completos, argumentos de shell e parâmetros de URL nunca sejam gravados em disco (auditado em [`SECURITY.md`](./SECURITY.md) e verificado no CI), com sincronização automática de tema Claro/Escuro, acessibilidade completa (`prefers-reduced-motion` e navegação por teclado), interface bilíngue **`EN / PT`** e instalação em um comando no **macOS, Linux e Windows**.
 
 ---
 

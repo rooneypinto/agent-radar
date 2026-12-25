@@ -10,15 +10,15 @@
 
 **Language:** English · [Português](./README.pt.md)
 
-> *Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.*
-
 **Website & Interactive Simulator:** [`https://rooneypinto.github.io/agent-radar/`](https://rooneypinto.github.io/agent-radar/) · **Source:** [`docs/index.html`](./docs/index.html)
 
 ![Agent Radar Animated Preview](./assets/preview.svg)
 
-**Agent Radar** is a 100% local, zero-network passive telemetry visualizer plugin for **Google Antigravity**, conceptually inspired by [`alexeyw/lot-map`](https://github.com/alexeyw/lot-map).
+Modern agentic sessions orchestrate dozens of parallel file reads, shell commands, web lookups, MCP tools, skills, and background subagents—often buried inside long, fast-scrolling logs where it is difficult to see what the agent is doing right now, where latency bottlenecks are happening, or how close the conversation is to saturating its context window. **Agent Radar** brings calm, immediate observability to **Google Antigravity** by opening a live radial telemetry scope directly in your **Side Pane (`+` → Agent Radar)**.
 
-Instead of reading through long scrolling logs of tool calls, **Agent Radar** opens in your Antigravity **Side Pane (`+` -> Agent Radar)** and animates every turn in real time across **10 peripheral stations** surrounding a live **Context Window Saturation Ring**.
+Instead of parsing raw tool traces, every turn animates in real time across **10 native peripheral stations** (*You, Model, Memory, Files, Shell, Network, Browser, Agents, Skills, Hooks*) surrounding an exact **Context Window Saturation Ring** tailed incrementally from your local `transcript.jsonl` (`200k` / `1M` scale, with proactive `/compact` advisories). You can inspect per-call latency and error bursts in the **Station Performance Inspector**, follow color-coded orbiting satellites for active subagents and workflows, open any activity row in a slide-over detail drawer, or scrub back through long `/goal` and `/teamwork` runs using **Session Replay (`2×` / `4×` / `8×`)**.
+
+Designed from the ground up as a **100% local, zero-network passive observer**, Agent Radar uses app-only SEP-1865 MCP tools (`visibility: ["app"]`) so live updates consume **zero extra LLM tokens**. Strict *Name-Only* sanitization ensures user prompts, full file paths, shell arguments, and query strings are never written to disk (audited in [`SECURITY.md`](./SECURITY.md) and enforced in CI), while native Light/Dark theme sync, full keyboard & `prefers-reduced-motion` accessibility, a bilingual **`EN / PT`** UI, and one-command installation work seamlessly across **macOS, Linux, and Windows**.
 
 ---
 
