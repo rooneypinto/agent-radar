@@ -1,6 +1,6 @@
 # Roadmap & Implementation Schedule (`ROADMAP.md`)
 
-This document tracks the engineering milestones for **Agent Radar** (`agent-radar`), from core visualization capabilities through cross-platform packaging and **Antigravity Marketplace** submission.
+This document tracks the engineering milestones for **Agent Radar** (`agent-radar`), from core Google Antigravity visualization capabilities through cross-platform packaging, Marketplace submission, and future multi-agent support (**Antigravity, Claude Code & Codex**).
 
 ---
 
@@ -49,3 +49,21 @@ This document tracks the engineering milestones for **Agent Radar** (`agent-rada
 **Goal:** Expand native UI localization across European and global Antigravity communities.
 1. **Compact Language Selector (`EN`, `PT`, `FR`, `DE`, `ES`, `LB`)**:
    - Replace the two-state `EN`/`PT` toggle with a compact language selector supporting English, Portuguese, French, German, Spanish, and Luxembourgish across the side-pane UI, `?` quick guide, and `docs/index.html`, with automatic locale detection from `hostContext.locale`.
+
+### Stage 6 — `v2.0.0`: Multi-Agent Adapter Architecture — Antigravity, Claude Code & Codex (Exploring)
+**Goal:** Evolve **Agent Radar** into a host-agnostic, 100% local observability radar supporting **Google Antigravity**, **Claude Code**, and **OpenAI Codex** while preserving every security and privacy guarantee in [`SECURITY.md`](./SECURITY.md).
+
+1. **Canonical Event Schema & Adapter Contract (`src/adapters/`)**:
+   - Decouple the existing `src/hooks/observe.ts`, `src/shared/classify.ts`, and `src/server/stateStore.ts` logic into a normalized internal event interface (`session_id`, `station`, `action`, `latency_ms`, `tokens`, `status`, `satellite_kind`), keeping the 10-station model (`src/shared/stations.ts`), radar UI (`src/ui/`), and *Name-Only* redaction layer shared across all hosts.
+   - Keep **strict privacy invariants** enforced per adapter via shared contract tests (zero network egress, no raw prompts, truncated 2-segment paths, binary-only shell commands, hostname-only URLs).
+2. **Host Adapters**:
+   - **Google Antigravity Adapter *(reference implementation)***: Existing `hooks.json` (`protojson`) passive observer + incremental `transcript.jsonl` token reader + SEP-1865 MCP App side pane.
+   - **Claude Code Adapter *(planned)***: Map Claude Code lifecycle hooks (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Stop`, `SubagentStop`) and local JSONL session transcripts into the canonical event schema and context-window gauge (acknowledging conceptual inspiration from [`alexeyw/lot-map`](https://github.com/alexeyw/lot-map)).
+   - **OpenAI Codex Adapter *(planned)***: Support local Codex session/rollout JSONL logs and supported event hooks, mapping shell/patch/file/web actions and token usage into the same 10 stations.
+3. **Host-Agnostic Display Transport**:
+   - Retain native MCP Apps (`dist/app.html`) for hosts that support embedded side panes (e.g., Antigravity).
+   - Provide an optional loopback-only (`127.0.0.1`) viewer bridge for CLI-first workflows (Claude Code, Codex) so the exact same self-contained radar UI can open in a local browser tab with zero external network calls.
+4. **Unified CLI Installer (`bin/agent-radar.mjs`)**:
+   - Extend `install` / `status` / `uninstall` with target selection (e.g., `--target antigravity|claude|codex|all`) and automatic detection of installed agent environments.
+
+> Have ideas for how **Agent Radar** should integrate with **Claude Code**, **Codex**, or another AI coding agent? [Open a Feature Request](https://github.com/rooneypinto/agent-radar/issues/new/choose) to help shape the adapter contract!
