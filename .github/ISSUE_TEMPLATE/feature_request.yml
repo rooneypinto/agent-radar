@@ -1,0 +1,42 @@
+name: Feature Request
+description: Suggest a new station, metric, localization, or enhancement for Agent Radar.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow or observability need does this feature solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the feature, UX behavior, or metric you would like to see.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Radar Visualization / UI
+        - Telemetry / Hooks / Privacy
+        - Context Window & Metrics
+        - Session Replay / Inspector
+        - CLI Installer / Cross-Platform
+        - Localization / Accessibility
+        - Documentation / Simulator
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Privacy & Local-First Alignment
+      options:
+        - label: This feature can work 100% locally without network calls or storing raw prompts/secrets.

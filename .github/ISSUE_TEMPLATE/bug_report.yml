@@ -1,0 +1,59 @@
+name: Bug Report
+description: Report a bug, visual glitch, or installation issue in Agent Radar.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! For **security or privacy leaks**, please do not open a public issue—use [GitHub Security Advisories](https://github.com/rooneypinto/agent-radar/security/advisories) instead.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce the issue?
+      placeholder: |
+        1. Install via `npx github:rooneypinto/agent-radar install`
+        2. Open Agent Radar in the Antigravity Side Pane
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - macOS
+        - Linux
+        - Windows
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Agent Radar & Node.js Version
+      description: Output of `npx github:rooneypinto/agent-radar status` and `node -v`.
+      placeholder: "e.g., v1.0.0, Node v22.12.0"
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Screenshots or additional context
+      description: Add any screenshots, console errors, or sanitized logs (please remove any private paths or tokens).
