@@ -132,3 +132,7 @@ npm run install:plugin    # Recompila bundles e sincroniza em ~/.gemini/config/p
 - *Desenvolvido com agentes do Google Antigravity sob supervisão de [Rooney Pinto](https://github.com/rooneypinto). Implementação clean-room escrita do zero para o Google Antigravity. Conceito inspirado em [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (Licença MIT) para Claude Code.*
 - Construído sobre `hooks.json` (`protojson`), telemetria de tokens `transcript.jsonl` e SEP-1865 MCP Apps SDK (`@modelcontextprotocol/ext-apps`).
 - Distribuído sob a [Licença MIT](./LICENSE).
+
+---
+
+**Se o Agent Radar ajudar você a entender e depurar suas sessões com agentes de IA, considere dar uma ⭐ no GitHub — e [abrir uma issue](https://github.com/rooneypinto/agent-radar/issues/new/choose) com uma ideia de nova estação, métrica, integração com outro agente ou melhoria de acessibilidade.**
