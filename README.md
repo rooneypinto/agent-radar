@@ -1,10 +1,14 @@
 # Agent Radar (`agent-radar`) for Google Antigravity
 
+[![CI](https://github.com/rooneypinto/agent-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/rooneypinto/agent-radar/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/rooneypinto/agent-radar?display_name=tag&color=10b981)](https://github.com/rooneypinto/agent-radar/releases)
 [![Interactive Simulator](https://img.shields.io/badge/Interactive-Simulator-8b5cf6?logo=githubpages&logoColor=white)](https://rooneypinto.github.io/agent-radar/)
 [![100% Local](https://img.shields.io/badge/Telemetry-100%25%20Local%20%C2%B7%200%20Tokens-06b6d4)](./SECURITY.md)
 [![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](./package.json)
+[![Stars](https://img.shields.io/github/stars/rooneypinto/agent-radar?style=flat&color=eab308)](https://github.com/rooneypinto/agent-radar/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+**Language:** English · [Português](./README.pt.md)
 
 > *Made using Google Antigravity agents, supervised by [Rooney Pinto](https://github.com/rooneypinto). Clean-room implementation written from scratch for Google Antigravity. Concept inspired by [alexeyw/lot-map](https://github.com/alexeyw/lot-map) (MIT License) for Claude Code.*
 
@@ -128,11 +132,51 @@ Whenever Antigravity spawns background subagents, workflows, or swarm workers, o
 
 ---
 
+## Architecture
+
+Agent Radar operates entirely on your local machine with zero network calls and zero extra LLM tokens:
+
+```mermaid
+flowchart LR
+  Hooks["Antigravity Lifecycle Hooks (hooks.json)"] --> Observer["Passive Observer (hooks/observe.mjs)"]
+  Observer -->|"Name-Only sanitized events (256 KB ring buffer)"| Events["Local JSONL Telemetry"]
+  Transcript["Local transcript.jsonl"] -->|"Incremental byte-offset token read"| Server["Stdio MCP Server (dist/server.mjs)"]
+  Events --> Server
+  Server -->|"App-only MCP tools (visibility: app)"| UI["Side Pane Radar UI (dist/app.html)"]
+```
+
+## Project Structure
+
+```text
+agent-radar/
+├── .github/
+│   ├── workflows/            # Multi-OS CI, automated Release & GitHub Pages deploy
+│   ├── ISSUE_TEMPLATE/       # Structured YAML bug & feature forms
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── dependabot.yml
+├── assets/                   # Logo and animated preview SVG
+├── bin/                      # Cross-platform npx CLI installer & POSIX server launcher
+├── dist/                     # Prebuilt zero-dependency MCP server & self-contained UI HTML
+├── docs/                     # Interactive bilingual GitHub Pages simulator
+├── hooks/                    # Passive lifecycle hook launcher & prebuilt observer bundle
+├── scripts/                  # esbuild bundler & local plugin sync script
+├── skills/agent-radar/       # Antigravity /agent-radar skill definition
+├── src/                      # TypeScript source (hooks, MCP server, radar UI)
+├── tests/                    # Privacy sanitizer, MCP contract & CLI installer tests
+├── plugin.json               # Antigravity plugin manifest
+├── hooks.json                # Passive lifecycle hook bindings
+└── mcp_config.json           # Stdio MCP server configuration
+```
+
+---
+
 ## Development & Building from Source
 
 ```bash
 npm install               # Install dev/build dependencies
-npm test                  # Run privacy sanitizer & MCP contract tests
+npx tsc --noEmit          # Run strict TypeScript typecheck
+npm run build             # Rebuild dist/ and hooks/observe.mjs bundles
+npm test                  # Run privacy sanitizer, MCP contract & CLI installer tests
 npm run install:plugin    # Rebuild bundles & sync to ~/.gemini/config/plugins/agent-radar/
 ```
 
@@ -142,6 +186,8 @@ npm run install:plugin    # Rebuild bundles & sync to ~/.gemini/config/plugins/a
 
 - **Interactive Showcase Website**: [`https://rooneypinto.github.io/agent-radar/`](https://rooneypinto.github.io/agent-radar/) *(source: [`docs/index.html`](./docs/index.html))*
 - **Security & Privacy Audit**: [`SECURITY.md`](./SECURITY.md)
+- **Contributing Guide**: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+- **Code of Conduct**: [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md)
 - **Implementation Roadmap**: [`ROADMAP.md`](./ROADMAP.md)
 - **Changelog**: [`CHANGELOG.md`](./CHANGELOG.md)
 

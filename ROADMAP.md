@@ -9,7 +9,7 @@ This document tracks the engineering milestones for **Agent Radar** (`agent-rada
 - [x] Incremental byte-offset `transcript.jsonl` token reader (`input + cached + output`) and actionable `/compact` saturation banner.
 - [x] Real per-call tool/model execution latency (`ms` / `s`), 4-metric **Station Performance Inspector**, and **Slide-Over Telemetry Event Detail Drawer** (`Esc`).
 - [x] Zero-dependency bilingual (`EN` / `PT`) interactive showcase website (`docs/index.html`) ready for GitHub Pages and animated SMIL SVG preview (`assets/preview.svg`).
-- [x] GitHub Actions CI template (`.github/ci.workflow.yml`), `SECURITY.md` privacy audit specification, and `CHANGELOG.md`.
+- [x] GitHub Actions CI, Release & Pages workflows (`.github/workflows/`), `SECURITY.md` privacy audit specification, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and `CHANGELOG.md`.
 
 ---
 

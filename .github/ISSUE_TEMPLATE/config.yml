@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security & Privacy Vulnerability Report
+    url: https://github.com/rooneypinto/agent-radar/security/advisories
+    about: Privately report a privacy leak, sanitization bypass, or security issue.
+  - name: Interactive Simulator & Documentation
+    url: https://rooneypinto.github.io/agent-radar/
+    about: Try Agent Radar live in your browser or review the quick guide.
